@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A1Commerce is an ASP.NET Core 8 Web API (SQL Server, EF Core 9) built on the **i25Core** foundation. Most cross-cutting features (auth, auditing, events, background jobs, mail, notifications, caching, storage, localization, versioning, rate limiting, health checks) are already wired; new work is mostly adding domain entities on top of the generic CRUD stack. There is no test project yet.
+A1Commerce is an ASP.NET Core 8 Web API (SQL Server, EF Core 9) built on the **i25Core** foundation. Most cross-cutting features (auth, auditing, events, background jobs, mail, notifications, caching, storage, localization, versioning, rate limiting, health checks) are already wired; new work is mostly adding domain entities on top of the generic CRUD stack. Tests live in `A1Commerce.Tests` (xUnit).
 
 Feature plans live in `docs/` (e.g. `docs/category_implementation.md`). Read the relevant plan before implementing a feature.
 
@@ -14,6 +14,7 @@ The solution file is inside the Web project folder: `A1Commerce.Web/A1Commerce.W
 
 ```bash
 dotnet build A1Commerce.Web/A1Commerce.Web.sln
+dotnet test A1Commerce.Tests                       # needs SQL Server: DROPS and recreates A1Commerce_Tests (override with env A1COMMERCE_TEST_DB)
 dotnet run --project A1Commerce.Web                 # http://localhost:5288, Swagger at /swagger (Development only)
 dotnet run --project A1Commerce.Web --launch-profile https   # https://localhost:7078
 ```

@@ -55,7 +55,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Base
             return await _dbSet.ToListAsync();
         }
 
-        public async Task DeleteAsync(T entity)
+        public virtual async Task DeleteAsync(T entity)
         {          
             var model = await _dbSet.FindAsync(FindPrimaryKey(entity));
             if (model != null)
@@ -95,7 +95,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Base
 
         public virtual async Task<GetResponse> GetAsync(GetRequest request)
         {
-            IQueryable<T> query = _dbSet;       
+            IQueryable<T> query = ListQuery();
 
             if (request?.Filters != null && request.Filters.Any())
             {
@@ -137,6 +137,9 @@ namespace A1Commerce.BusinessLayer.Implementation.Base
                 Pagination = PaginationMeta.Create(page, pageSize, totalCount)
             };
         }
+
+        /// <summary>The query GetAsync filters, sorts and pages. Override to include related data in lists.</summary>
+        protected virtual IQueryable<T> ListQuery() => _dbSet;
 
         private IEnumerable<GetSort> DefaultSort()
         {

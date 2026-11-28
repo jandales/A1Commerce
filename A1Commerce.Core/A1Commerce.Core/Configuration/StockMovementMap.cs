@@ -1,0 +1,34 @@
+using A1Commerce.Core.Entities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace A1Commerce.Core.Configuration
+{
+    public class StockMovementMap : IEntityTypeConfiguration<StockMovement>
+    {
+        public void Configure(EntityTypeBuilder<StockMovement> builder)
+        {
+            builder.ToTable("StockMovements");
+
+            builder.Property(x => x.Note).HasMaxLength(500);
+
+            // A product's history in date order.
+            builder.HasIndex(x => new { x.ProductId, x.CreateAt });
+
+            builder.HasOne(x => x.Product)
+                .WithMany()
+                .HasForeignKey(x => x.ProductId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne(x => x.StockReceipt)
+                .WithMany()
+                .HasForeignKey(x => x.StockReceiptId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        }
+    }
+}

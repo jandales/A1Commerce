@@ -44,6 +44,9 @@ try
     builder.Services.AddScoped<ICategoryBusinessLayer, CategoryBusinessLayer>();
     builder.Services.AddScoped<IAttributeBusinessLayer, AttributeBusinessLayer>();
     builder.Services.AddScoped<IProductBusinessLayer, ProductBusinessLayer>();
+    builder.Services.AddScoped<IVendorBusinessLayer, VendorBusinessLayer>();
+    builder.Services.AddScoped<IStockReceiptBusinessLayer, StockReceiptBusinessLayer>();
+    builder.Services.AddScoped<IProductStockBusinessLayer, ProductStockBusinessLayer>();
 
 
     //Validators

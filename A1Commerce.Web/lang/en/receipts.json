@@ -1,0 +1,7 @@
+{
+  "posted": "Receipt posted. The units were added to stock.",
+  "already_posted": "The receipt has already been posted.",
+  "not_draft": "Only a draft receipt can be changed or deleted.",
+  "empty": "A receipt needs at least one line to be posted.",
+  "invalid_references": "The receipt refers to records that do not exist or cannot be used."
+}
