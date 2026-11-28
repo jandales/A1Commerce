@@ -1,0 +1,7 @@
+{
+  "posted": "Recepción registrada. Las unidades se añadieron al inventario.",
+  "already_posted": "La recepción ya fue registrada.",
+  "not_draft": "Solo se puede modificar o eliminar una recepción en borrador.",
+  "empty": "Una recepción necesita al menos una línea para registrarse.",
+  "invalid_references": "La recepción hace referencia a registros que no existen o no se pueden usar."
+}

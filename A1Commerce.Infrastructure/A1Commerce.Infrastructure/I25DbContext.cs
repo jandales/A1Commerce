@@ -46,6 +46,16 @@ namespace A1Commerce.Infrastructure
         public DbSet<ProductAttributeValue> ProductAttributeValues { get; set; } = null!;
         public DbSet<ProductImage> ProductImages { get; set; } = null!;
 
+        // Receiving and stock
+        public DbSet<Vendor> Vendors { get; set; } = null!;
+        public DbSet<StockReceipt> StockReceipts { get; set; } = null!;
+        public DbSet<StockReceiptItem> StockReceiptItems { get; set; } = null!;
+        public DbSet<ProductStock> ProductStocks { get; set; } = null!;
+        public DbSet<StockMovement> StockMovements { get; set; } = null!;
+
+        /// <summary>SQL Server sequence that numbers stock receipts (RCV-000123).</summary>
+        public const string ReceiptNumberSequence = "ReceiptNumbers";
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -64,6 +74,14 @@ namespace A1Commerce.Infrastructure
             modelBuilder.ApplyConfiguration(new ProductAttributeMap());
             modelBuilder.ApplyConfiguration(new ProductAttributeValueMap());
             modelBuilder.ApplyConfiguration(new ProductImageMap());
+            modelBuilder.ApplyConfiguration(new VendorMap());
+            modelBuilder.ApplyConfiguration(new StockReceiptMap());
+            modelBuilder.ApplyConfiguration(new StockReceiptItemMap());
+            modelBuilder.ApplyConfiguration(new ProductStockMap());
+            modelBuilder.ApplyConfiguration(new StockMovementMap());
+
+            // A sequence, not MAX()+1, so two receipts created at the same time never get the same number.
+            modelBuilder.HasSequence<long>(ReceiptNumberSequence);
 
             DbSeed.Apply(modelBuilder);
 
