@@ -100,6 +100,7 @@ namespace A1Commerce.BusinessLayer.Implementation
             var productNames = await EnsureReferencesExistAsync(entity, existing.VendorId);
 
             existing.VendorId = entity.VendorId;
+            existing.SourceType = entity.SourceType;
             existing.Reference = entity.Reference;
             existing.Note = entity.Note;
             if (entity.ReceivedAt != default)
@@ -157,6 +158,81 @@ namespace A1Commerce.BusinessLayer.Implementation
             }
 
             return (await GetByIdAsync(id))!;
+        }
+
+        public async Task<StockReceipt> UnpostAsync(int id)
+        {
+            var userId = _currentUser.Id!.Value;
+
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    await UnpostReceipt(id, userId);
+                    break;
+                }
+                catch (Exception ex) when (attempt < MaxPostAttempts && IsRetryable(ex))
+                {
+                    _context.ChangeTracker.Clear();
+                }
+            }
+
+            return (await GetByIdAsync(id))!;
+        }
+
+        private async Task UnpostReceipt(int id, int userId)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            // Claim the receipt the same way posting does, so a double click reverses stock once.
+            var claimed = await _dbSet
+                .Where(r => r.id == id && r.Status == ReceiptStatus.Posted)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(r => r.Status, ReceiptStatus.Draft)
+                    .SetProperty(r => r.intConcurrencyId, r => (int?)((r.intConcurrencyId ?? 0) + 1)));
+
+            if (claimed == 0)
+            {
+                var exists = await _dbSet.AnyAsync(r => r.id == id);
+                throw exists
+                    ? new ConflictException("Only a posted receipt can be unposted.").WithKey("receipts.not_posted")
+                    : NotFoundException.ForEntity(nameof(StockReceipt));
+            }
+
+            var receipt = await _dbSet
+                .Include(r => r.Lines)
+                .Include(r => r.Vendor)
+                .FirstAsync(r => r.id == id);
+
+            receipt.PostedAt = null;
+            receipt.PostedByUserId = null;
+
+            var stocks = await LockStocksAsync(receipt.Lines.Select(l => l.ProductId));
+            var note = "Unposted " + MovementNote(receipt);
+
+            foreach (var line in receipt.Lines.OrderBy(l => l.ProductId))
+            {
+                // Leaving the method here rolls everything back (the transaction is never committed).
+                if (!stocks.TryGetValue(line.ProductId, out var stock)
+                    || !StockMath.TryReverseReceipt(stock, line.QtyReceived, line.QtyDamaged, line.UnitCost))
+                    throw new ConflictException("These units are no longer in stock, so the receipt cannot be unposted.").WithKey("receipts.cannot_unpost");
+
+                _context.StockMovements.Add(new StockMovement
+                {
+                    ProductId = line.ProductId,
+                    Reason = StockMovementReason.Unposted,
+                    AvailableChange = -(line.QtyReceived - line.QtyDamaged),
+                    DamagedChange = -line.QtyDamaged,
+                    AvailableAfter = stock.QtyAvailable,
+                    DamagedAfter = stock.QtyDamaged,
+                    StockReceiptId = receipt.id,
+                    Note = note.Length > 500 ? note[..500] : note,
+                    UserId = userId
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
         }
 
         private async Task PostReceipt(int id, int userId)

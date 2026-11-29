@@ -8,6 +8,8 @@ namespace A1Commerce.Core.Entities
 
         public string Slug { get; set; } = string.Empty;
 
+        public string? Brand { get; set; }
+
         public string? Description { get; set; }
 
         public string? ShortDescription { get; set; }

@@ -177,6 +177,7 @@ namespace A1Commerce.BusinessLayer.Implementation
         {
             to.Name = from.Name;
             to.Slug = from.Slug;
+            to.Brand = from.Brand;
             to.Description = from.Description;
             to.ShortDescription = from.ShortDescription;
             to.CategoryId = from.CategoryId;

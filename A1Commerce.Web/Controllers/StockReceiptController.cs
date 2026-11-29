@@ -23,6 +23,16 @@ namespace A1Commerce.Web.Controllers
             _receipts = receipts;
         }
 
+        /// <summary>Takes a posted receipt's units back out of stock and makes it a draft again. 409 if it is not posted or the units are gone.</summary>
+        [HttpPost("{id}/unpost")]
+        public async Task<IActionResult> Unpost(int id)
+        {
+            var receipt = await _receipts.UnpostAsync(id);
+            await EvictResponseCacheAsync();
+
+            return OkResponse(receipt, Translate("receipts.unposted"));
+        }
+
         /// <summary>Adds the receipt's lines to stock and locks it. 409 if already posted, 422 if it has no lines.</summary>
         [HttpPost("{id}/post")]
         public async Task<IActionResult> Post(int id)

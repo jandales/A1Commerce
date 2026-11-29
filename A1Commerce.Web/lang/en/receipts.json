@@ -3,5 +3,8 @@
   "already_posted": "The receipt has already been posted.",
   "not_draft": "Only a draft receipt can be changed or deleted.",
   "empty": "A receipt needs at least one line to be posted.",
-  "invalid_references": "The receipt refers to records that do not exist or cannot be used."
+  "invalid_references": "The receipt refers to records that do not exist or cannot be used.",
+  "unposted": "Receipt unposted. The units were taken out of stock.",
+  "not_posted": "Only a posted receipt can be unposted.",
+  "cannot_unpost": "These units are no longer in stock, so the receipt cannot be unposted."
 }

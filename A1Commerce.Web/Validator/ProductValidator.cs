@@ -20,6 +20,7 @@ namespace A1Commerce.Web.Validator
                 .Matches("^[a-z0-9]+(-[a-z0-9]+)*$")
                 .WithMessage("Slug may contain only lowercase letters, digits and single hyphens (e.g. \"classic-t-shirt\").");
 
+            RuleFor(x => x.Brand).MaximumLength(100);
             RuleFor(x => x.Description).MaximumLength(4000);
             RuleFor(x => x.ShortDescription).MaximumLength(500);
 

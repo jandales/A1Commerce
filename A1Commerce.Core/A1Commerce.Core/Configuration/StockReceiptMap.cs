@@ -16,6 +16,7 @@ namespace A1Commerce.Core.Configuration
             builder.Property(x => x.Reference).HasMaxLength(100);
             builder.Property(x => x.Note).HasMaxLength(2000);
             builder.Property(x => x.Status).HasDefaultValue(ReceiptStatus.Draft);
+            builder.Property(x => x.SourceType).HasDefaultValue(ReceiptSourceType.Direct);
 
             // Computed from Status, not a column.
             builder.Ignore(x => x.IsPosted);

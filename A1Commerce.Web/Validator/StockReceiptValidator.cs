@@ -1,3 +1,4 @@
+using A1Commerce.Core.Enums;
 using A1Commerce.Core.Entities;
 using A1Commerce.Web.Validator.Base;
 using FluentValidation;
@@ -15,6 +16,12 @@ namespace A1Commerce.Web.Validator
             // Lengths must match StockReceiptMap.
             RuleFor(x => x.Reference).MaximumLength(100);
             RuleFor(x => x.Note).MaximumLength(2000);
+
+            RuleFor(x => x.SourceType).IsInEnum();
+
+            RuleFor(x => x.Reference)
+                .NotEmpty().WithMessage("Enter the purchase order number.")
+                .When(x => x.SourceType == ReceiptSourceType.PurchaseOrder);
 
             RuleFor(x => x.VendorId!.Value)
                 .GreaterThan(0)
