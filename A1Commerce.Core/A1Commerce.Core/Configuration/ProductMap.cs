@@ -15,6 +15,7 @@ namespace A1Commerce.Core.Configuration
             builder.Property(x => x.Slug).IsRequired().HasMaxLength(220);
             builder.Property(x => x.Description).HasMaxLength(4000);
             builder.Property(x => x.ShortDescription).HasMaxLength(500);
+            builder.Property(x => x.Brand).HasMaxLength(100);
             builder.Property(x => x.RegularPrice).HasPrecision(18, 2);
             builder.Property(x => x.SalePrice).HasPrecision(18, 2);
 

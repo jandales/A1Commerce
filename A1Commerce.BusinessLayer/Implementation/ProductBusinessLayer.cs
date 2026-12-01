@@ -1,24 +1,68 @@
+using A1Commerce.BusinessLayer.Extensions;
 using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
+using A1Commerce.BusinessLayer.Parameters;
+using A1Commerce.Core.DTO;
 using A1Commerce.Core.Entities;
 using A1Commerce.Core.Exceptions;
 using Microsoft.EntityFrameworkCore;
 
 namespace A1Commerce.BusinessLayer.Implementation
 {
-    /// <summary>
-    /// Products with their attributes (links to store-wide attributes), attribute values and gallery images,
-    /// handled as one unit: create and update take the whole tree, detail returns it in display order.
-    /// Field rules (lengths, duplicates, one primary image) are in ProductValidator; this class checks what
-    /// needs the database (category and attributes exist) and keeps the primary image consistent.
-    /// </summary>
     public class ProductBusinessLayer : BaseBusinessLayer<Product>, IProductBusinessLayer
     {
         public ProductBusinessLayer(IRepository db) : base(db)
         {
         }
 
-        /// <summary>The product with its images, attributes (with the store-wide attribute) and values, each in display order.</summary>
+        public override async Task<GetResponse> GetAsync(GetRequest request)
+        {
+            IQueryable<Product> query = _dbSet
+                .AsNoTracking()
+                .AsSplitQuery()
+                .Include(p => p.Category)
+                .Include(p => p.Images.OrderBy(i => i.SortOrder).ThenBy(i => i.id))
+                .Include(p => p.Attributes.OrderBy(a => a.DisplayOrder).ThenBy(a => a.id))
+                    .ThenInclude(a => a.Attribute)
+                .Include(p => p.Attributes)
+                    .ThenInclude(a => a.Values.OrderBy(v => v.DisplayOrder).ThenBy(v => v.id));
+
+            if (request?.Filters?.Any() == true)
+                query = query.Filter(request.Filters);
+
+            query = query.Where(p => p.IsActive);
+
+            if (request?.Sorts?.Any() == true)
+                query = query.Sort(request.Sorts);
+
+            if (request?.IsPaged != true)
+            {
+                return new GetResponse
+                {
+                    Success = true,
+                    Message = "Records retrieved successfully.",
+                    MessageKey = "messages.retrieved_many",
+                    Data = await query.ToListAsync()
+                };
+            }
+
+            var page = request.ResolvedPage;
+            var pageSize = request.ResolvedPageSize;
+            var totalCount = await query.CountAsync();
+
+            if (request.Sorts?.Any() != true)
+                query = query.OrderBy(p => p.id);
+
+            return new GetResponse
+            {
+                Success = true,
+                Message = "Records retrieved successfully.",
+                MessageKey = "messages.retrieved_many",
+                Data = await query.Paginate(page, pageSize).ToListAsync(),
+                Pagination = PaginationMeta.Create(page, pageSize, totalCount)
+            };
+        }
+
         public override async Task<Product?> GetByIdAsync(int id)
         {
             return await _dbSet
@@ -32,13 +76,10 @@ namespace A1Commerce.BusinessLayer.Implementation
                 .FirstOrDefaultAsync(p => p.id == id);
         }
 
-        /// <summary>Creates the product together with any attributes, values and images sent with it.</summary>
         public override async Task AddAsync(Product entity)
         {
             await EnsureReferencesExistAsync(entity);
 
-            // Everything in the tree is new: ignore ids a client may have sent, and never create
-            // store-wide attributes from a product (only AttributeId links to them).
             foreach (var attribute in entity.Attributes)
             {
                 attribute.id = 0;
@@ -55,11 +96,6 @@ namespace A1Commerce.BusinessLayer.Implementation
             await base.AddAsync(entity);
         }
 
-        /// <summary>
-        /// Replaces the product and its whole tree with what was sent (PUT semantics: a child that is not sent is deleted).
-        /// Children are matched by id, or when no id is sent by AttributeId / value text / image path,
-        /// so unchanged rows keep their ids.
-        /// </summary>
         public override async Task UpdateSync(Product entity)
         {
             var existing = await _dbSet
@@ -76,8 +112,6 @@ namespace A1Commerce.BusinessLayer.Implementation
                 ? await _context.Database.BeginTransactionAsync()
                 : null;
 
-            // The filtered unique index allows one primary image per product at any moment, so a change of
-            // primary image is saved in two steps: first no image is primary, then the new one is.
             var currentPrimary = existing.Images.FirstOrDefault(i => i.IsPrimary);
             var newPrimary = entity.Images.FirstOrDefault(i => i.IsPrimary);
             if (currentPrimary != null && (newPrimary == null || Match(existing.Images, newPrimary) != currentPrimary))
@@ -90,17 +124,38 @@ namespace A1Commerce.BusinessLayer.Implementation
             SyncAttributes(entity.Attributes, existing);
             SyncImages(entity.Images, existing);
 
+            await EnsureNoVariantLosesAValueAsync();
+
             await _context.SaveChangesAsync();
 
             if (transaction != null)
                 await transaction.CommitAsync();
 
-            // Return the saved state (ids of new rows included) to the caller.
             entity.Attributes = existing.Attributes;
             entity.Images = existing.Images;
             entity.intConcurrencyId = existing.intConcurrencyId;
             entity.CreateAt = existing.CreateAt;
             entity.ModifiedAt = existing.ModifiedAt;
+        }
+
+        /// <summary>An option or value that stock was received for (a stock row, ledger row or receipt line points at it) cannot be removed: 409.</summary>
+        private async Task EnsureNoVariantLosesAValueAsync()
+        {
+            var removedValues = _context.ChangeTracker.Entries<ProductAttributeValue>().Where(e => e.State == EntityState.Deleted).Select(e => e.Entity.id).ToList();
+            var removedAttributes = _context.ChangeTracker.Entries<ProductAttribute>().Where(e => e.State == EntityState.Deleted).Select(e => e.Entity.id).ToList();
+
+            if (removedAttributes.Count > 0)
+                removedValues.AddRange(await _context.ProductAttributeValues.Where(v => removedAttributes.Contains(v.ProductAttributeId)).Select(v => v.id).ToListAsync());
+
+            if (removedValues.Count == 0)
+                return;
+
+            var inUse = await _context.ProductStocks.AnyAsync(s => removedValues.Contains(s.ProductAttributeId!.Value) || removedValues.Contains(s.ProductAttributeValueId!.Value))
+                || await _context.StockMovements.AnyAsync(m => removedValues.Contains(m.ProductAttributeId!.Value) || removedValues.Contains(m.ProductAttributeValueId!.Value))
+                || await _context.StockReceiptItems.AnyAsync(i => removedValues.Contains(i.ProductAttributeId!.Value) || removedValues.Contains(i.ProductAttributeValueId!.Value));
+
+            if (inUse)
+                throw new ConflictException("An option or value that stock was received for cannot be removed.").WithKey("products.option_in_use");
         }
 
         public async Task<ProductImage> AddImageAsync(int productId, string path, string? altText)
@@ -138,7 +193,6 @@ namespace A1Commerce.BusinessLayer.Implementation
             return value;
         }
 
-        /// <summary>The category and every store-wide attribute the product points at must exist (422 otherwise).</summary>
         private async Task EnsureReferencesExistAsync(Product product)
         {
             var errors = new Dictionary<string, string[]>();
@@ -160,13 +214,11 @@ namespace A1Commerce.BusinessLayer.Implementation
                 throw new BusinessRuleException("The product refers to records that do not exist.", errors);
         }
 
-        /// <summary>A gallery with images has exactly one primary image: the one marked, otherwise the first by sort order.</summary>
         private static void EnsureOnePrimary(List<ProductImage> images)
         {
             if (images.Count == 0 || images.Count(i => i.IsPrimary) == 1)
                 return;
 
-            // More than one marked is rejected by ProductValidator; here none is marked.
             foreach (var image in images)
                 image.IsPrimary = false;
 
@@ -177,6 +229,7 @@ namespace A1Commerce.BusinessLayer.Implementation
         {
             to.Name = from.Name;
             to.Slug = from.Slug;
+            to.Brand = from.Brand;
             to.Description = from.Description;
             to.ShortDescription = from.ShortDescription;
             to.CategoryId = from.CategoryId;

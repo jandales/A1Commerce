@@ -3,5 +3,8 @@
   "already_posted": "La recepción ya fue registrada.",
   "not_draft": "Solo se puede modificar o eliminar una recepción en borrador.",
   "empty": "Una recepción necesita al menos una línea para registrarse.",
-  "invalid_references": "La recepción hace referencia a registros que no existen o no se pueden usar."
+  "invalid_references": "La recepción hace referencia a registros que no existen o no se pueden usar.",
+  "unposted": "Recepción anulada. Las unidades se quitaron del inventario.",
+  "not_posted": "Solo se puede anular una recepción registrada.",
+  "cannot_unpost": "Esas unidades ya no están en el inventario, por lo que no se puede anular la recepción."
 }

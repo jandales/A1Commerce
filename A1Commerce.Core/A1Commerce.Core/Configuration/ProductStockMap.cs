@@ -16,8 +16,13 @@ namespace A1Commerce.Core.Configuration
 
             builder.Property(x => x.Cost).HasPrecision(18, 2);
 
-            // One balance row per product.
-            builder.HasIndex(x => x.ProductId).IsUnique();
+            builder.Ignore(x => x.VariantName);
+
+            // One balance row per product variant (both null = a product without options).
+            builder.HasIndex(x => new { x.ProductId, x.ProductAttributeId, x.ProductAttributeValueId }).IsUnique().HasFilter(null);
+
+            builder.HasOne<ProductAttributeValue>().WithMany().HasForeignKey(x => x.ProductAttributeId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne<ProductAttributeValue>().WithMany().HasForeignKey(x => x.ProductAttributeValueId).OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne(x => x.Product)
                 .WithMany()

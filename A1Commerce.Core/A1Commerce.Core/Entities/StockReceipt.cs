@@ -8,6 +8,8 @@ namespace A1Commerce.Core.Entities
 
         public int? VendorId { get; set; }
 
+        public ReceiptSourceType SourceType { get; set; } = ReceiptSourceType.Direct;
+
         public string? Reference { get; set; }
 
         public ReceiptStatus Status { get; set; } = ReceiptStatus.Draft;

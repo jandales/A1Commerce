@@ -6,6 +6,28 @@ namespace A1Commerce.Tests.Receiving
     public class StockMathTests
     {
         [Fact]
+        public void Reversing_a_receipt_restores_quantities_and_cost()
+        {
+            var stock = new ProductStock { QtyAvailable = 10, Cost = 100m };
+            StockMath.ApplyReceipt(stock, qtyReceived: 10, qtyDamaged: 2, unitCost: 200m);
+
+            Assert.True(StockMath.TryReverseReceipt(stock, 10, 2, 200m));
+
+            Assert.Equal(10, stock.QtyAvailable);
+            Assert.Equal(0, stock.QtyDamaged);
+            Assert.Equal(100m, stock.Cost);
+        }
+
+        [Fact]
+        public void Reversing_is_refused_when_the_units_are_gone()
+        {
+            var stock = new ProductStock { QtyAvailable = 3 };
+
+            Assert.False(StockMath.TryReverseReceipt(stock, 10, 0, null));
+            Assert.Equal(3, stock.QtyAvailable);
+        }
+
+        [Fact]
         public void Good_units_go_to_available_and_damaged_units_to_damaged()
         {
             var stock = new ProductStock();
