@@ -43,6 +43,10 @@ namespace A1Commerce.Web.Validator
                 .Must(attributes => attributes.GroupBy(a => a.AttributeId).All(g => g.Count() == 1))
                 .WithMessage("An attribute can be added to a product only once.");
 
+            RuleFor(x => x.Attributes)
+                .Must(attributes => attributes.Count <= 2)
+                .WithMessage("A product can have at most two options (for example Color and Size).");
+
             RuleForEach(x => x.Images).SetValidator(new ProductImageValidator());
 
             RuleFor(x => x.Images)

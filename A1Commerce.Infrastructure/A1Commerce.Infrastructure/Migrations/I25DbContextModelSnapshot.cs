@@ -503,6 +503,12 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ProductAttributeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProductAttributeValueId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
@@ -518,7 +524,11 @@ namespace A1Commerce.Infrastructure.Migrations
 
                     b.HasKey("id");
 
-                    b.HasIndex("ProductId")
+                    b.HasIndex("ProductAttributeId");
+
+                    b.HasIndex("ProductAttributeValueId");
+
+                    b.HasIndex("ProductId", "ProductAttributeId", "ProductAttributeValueId")
                         .IsUnique();
 
                     b.ToTable("ProductStocks", null, t =>
@@ -666,6 +676,12 @@ namespace A1Commerce.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<int?>("ProductAttributeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProductAttributeValueId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
@@ -683,6 +699,10 @@ namespace A1Commerce.Infrastructure.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("id");
+
+                    b.HasIndex("ProductAttributeId");
+
+                    b.HasIndex("ProductAttributeValueId");
 
                     b.HasIndex("StockReceiptId");
 
@@ -779,6 +799,12 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ProductAttributeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ProductAttributeValueId")
+                        .HasColumnType("int");
+
                     b.Property<int>("ProductId")
                         .HasColumnType("int");
 
@@ -801,9 +827,13 @@ namespace A1Commerce.Infrastructure.Migrations
 
                     b.HasKey("id");
 
+                    b.HasIndex("ProductAttributeId");
+
+                    b.HasIndex("ProductAttributeValueId");
+
                     b.HasIndex("ProductId");
 
-                    b.HasIndex("StockReceiptId", "ProductId")
+                    b.HasIndex("StockReceiptId", "ProductId", "ProductAttributeId", "ProductAttributeValueId")
                         .IsUnique();
 
                     b.ToTable("StockReceiptItems", null, t =>
@@ -1018,6 +1048,16 @@ namespace A1Commerce.Infrastructure.Migrations
 
             modelBuilder.Entity("A1Commerce.Core.Entities.ProductStock", b =>
                 {
+                    b.HasOne("A1Commerce.Core.Entities.ProductAttributeValue", null)
+                        .WithMany()
+                        .HasForeignKey("ProductAttributeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("A1Commerce.Core.Entities.ProductAttributeValue", null)
+                        .WithMany()
+                        .HasForeignKey("ProductAttributeValueId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("A1Commerce.Core.Entities.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -1038,6 +1078,16 @@ namespace A1Commerce.Infrastructure.Migrations
 
             modelBuilder.Entity("A1Commerce.Core.Entities.StockMovement", b =>
                 {
+                    b.HasOne("A1Commerce.Core.Entities.ProductAttributeValue", null)
+                        .WithMany()
+                        .HasForeignKey("ProductAttributeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("A1Commerce.Core.Entities.ProductAttributeValue", null)
+                        .WithMany()
+                        .HasForeignKey("ProductAttributeValueId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("A1Commerce.Core.Entities.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")
@@ -1083,6 +1133,16 @@ namespace A1Commerce.Infrastructure.Migrations
 
             modelBuilder.Entity("A1Commerce.Core.Entities.StockReceiptItem", b =>
                 {
+                    b.HasOne("A1Commerce.Core.Entities.ProductAttributeValue", null)
+                        .WithMany()
+                        .HasForeignKey("ProductAttributeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("A1Commerce.Core.Entities.ProductAttributeValue", null)
+                        .WithMany()
+                        .HasForeignKey("ProductAttributeValueId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("A1Commerce.Core.Entities.Product", "Product")
                         .WithMany()
                         .HasForeignKey("ProductId")

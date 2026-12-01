@@ -45,10 +45,13 @@ namespace A1Commerce.BusinessLayer.Implementation
             if (receipt == null)
                 return null;
 
+            var variants = await VariantNames.LoadAsync(_context, receipt.Lines.Select(l => (l.ProductAttributeId, l.ProductAttributeValueId)));
+
             foreach (var line in receipt.Lines)
             {
                 line.ProductName = line.Product?.Name;
                 line.Product = null;
+                line.VariantName = variants.GetValueOrDefault((line.ProductAttributeId, line.ProductAttributeValueId));
             }
 
             return receipt;
@@ -86,7 +89,7 @@ namespace A1Commerce.BusinessLayer.Implementation
 
             await base.AddAsync(entity);
 
-            FillProductNames(entity.Lines, productNames);
+            await FillNamesAsync(entity.Lines, productNames);
         }
 
         /// <summary>
@@ -126,7 +129,7 @@ namespace A1Commerce.BusinessLayer.Implementation
             entity.CreateAt = existing.CreateAt;
             entity.ModifiedAt = existing.ModifiedAt;
 
-            FillProductNames(entity.Lines, productNames);
+            await FillNamesAsync(entity.Lines, productNames);
         }
 
         /// <summary>Deletes a Draft and its lines. 409 when the receipt is posted.</summary>
@@ -210,16 +213,18 @@ namespace A1Commerce.BusinessLayer.Implementation
             var stocks = await LockStocksAsync(receipt.Lines.Select(l => l.ProductId));
             var note = "Unposted " + MovementNote(receipt);
 
-            foreach (var line in receipt.Lines.OrderBy(l => l.ProductId))
+            foreach (var line in receipt.Lines.OrderBy(l => l.ProductId).ThenBy(l => l.ProductAttributeId).ThenBy(l => l.ProductAttributeValueId))
             {
                 // Leaving the method here rolls everything back (the transaction is never committed).
-                if (!stocks.TryGetValue(line.ProductId, out var stock)
+                if (!stocks.TryGetValue((line.ProductId, line.ProductAttributeId, line.ProductAttributeValueId), out var stock)
                     || !StockMath.TryReverseReceipt(stock, line.QtyReceived, line.QtyDamaged, line.UnitCost))
                     throw new ConflictException("These units are no longer in stock, so the receipt cannot be unposted.").WithKey("receipts.cannot_unpost");
 
                 _context.StockMovements.Add(new StockMovement
                 {
                     ProductId = line.ProductId,
+                    ProductAttributeId = line.ProductAttributeId,
+                    ProductAttributeValueId = line.ProductAttributeValueId,
                     Reason = StockMovementReason.Unposted,
                     AvailableChange = -(line.QtyReceived - line.QtyDamaged),
                     DamagedChange = -line.QtyDamaged,
@@ -262,13 +267,15 @@ namespace A1Commerce.BusinessLayer.Implementation
 
             var note = MovementNote(receipt);
 
-            foreach (var line in receipt.Lines.OrderBy(l => l.ProductId))
+            foreach (var line in receipt.Lines.OrderBy(l => l.ProductId).ThenBy(l => l.ProductAttributeId).ThenBy(l => l.ProductAttributeValueId))
             {
-                if (!stocks.TryGetValue(line.ProductId, out var stock))
+                var key = (line.ProductId, line.ProductAttributeId, line.ProductAttributeValueId);
+
+                if (!stocks.TryGetValue(key, out var stock))
                 {
-                    stock = new ProductStock { ProductId = line.ProductId };
+                    stock = new ProductStock { ProductId = line.ProductId, ProductAttributeId = line.ProductAttributeId, ProductAttributeValueId = line.ProductAttributeValueId };
                     _context.ProductStocks.Add(stock);
-                    stocks[line.ProductId] = stock;
+                    stocks[key] = stock;
                 }
 
                 StockMath.ApplyReceipt(stock, line.QtyReceived, line.QtyDamaged, line.UnitCost);
@@ -276,6 +283,8 @@ namespace A1Commerce.BusinessLayer.Implementation
                 _context.StockMovements.Add(new StockMovement
                 {
                     ProductId = line.ProductId,
+                    ProductAttributeId = line.ProductAttributeId,
+                    ProductAttributeValueId = line.ProductAttributeValueId,
                     Reason = StockMovementReason.Received,
                     AvailableChange = line.QtyReceived - line.QtyDamaged,
                     DamagedChange = line.QtyDamaged,
@@ -297,7 +306,7 @@ namespace A1Commerce.BusinessLayer.Implementation
         /// product wait for each other instead of failing on the concurrency token; HOLDLOCK also locks a missing row's
         /// key, so two posts can't both create a product's first balance row. One query, in ProductId order.
         /// </summary>
-        private async Task<Dictionary<int, ProductStock>> LockStocksAsync(IEnumerable<int> productIds)
+        private async Task<Dictionary<(int ProductId, int? ProductAttributeId, int? ProductAttributeValueId), ProductStock>> LockStocksAsync(IEnumerable<int> productIds)
         {
             var ids = productIds.Distinct().OrderBy(id => id).Cast<object>().ToArray();
             var placeholders = string.Join(", ", ids.Select((_, i) => $"{{{i}}}"));
@@ -305,7 +314,7 @@ namespace A1Commerce.BusinessLayer.Implementation
             // Not composed with LINQ operators: the hints must stay on the table read itself.
             return await _context.ProductStocks
                 .FromSqlRaw($"SELECT * FROM [ProductStocks] WITH (UPDLOCK, HOLDLOCK) WHERE [ProductId] IN ({placeholders})", ids)
-                .ToDictionaryAsync(s => s.ProductId);
+                .ToDictionaryAsync(s => (s.ProductId, s.ProductAttributeId, s.ProductAttributeValueId));
         }
 
         /// <summary>Why a receipt could not be claimed for posting.</summary>
@@ -372,6 +381,8 @@ namespace A1Commerce.BusinessLayer.Implementation
 
             if (missing.Count > 0)
                 errors[nameof(StockReceipt.Lines)] = new[] { $"Product(s) not found: {string.Join(", ", missing)}." };
+            else if (await VariantErrorsAsync(receipt.Lines) is { } variantErrors)
+                errors[nameof(StockReceipt.Lines)] = variantErrors;
 
             if (errors.Count > 0)
                 throw new BusinessRuleException("The receipt refers to records that do not exist or cannot be used.", errors)
@@ -380,18 +391,18 @@ namespace A1Commerce.BusinessLayer.Implementation
             return names;
         }
 
-        /// <summary>PUT semantics for lines: a product not sent is removed. Lines are matched by product (unique per receipt).</summary>
+        /// <summary>PUT semantics for lines: a line not sent is removed. Lines are matched by product and variant (unique per receipt).</summary>
         private void SyncLines(List<StockReceiptItem> incoming, StockReceipt receipt)
         {
             var kept = new List<StockReceiptItem>();
 
             foreach (var source in incoming)
             {
-                var target = receipt.Lines.FirstOrDefault(l => !kept.Contains(l) && l.ProductId == source.ProductId);
+                var target = receipt.Lines.FirstOrDefault(l => !kept.Contains(l) && l.ProductId == source.ProductId && l.ProductAttributeId == source.ProductAttributeId && l.ProductAttributeValueId == source.ProductAttributeValueId);
 
                 if (target == null)
                 {
-                    target = new StockReceiptItem { ProductId = source.ProductId };
+                    target = new StockReceiptItem { ProductId = source.ProductId, ProductAttributeId = source.ProductAttributeId, ProductAttributeValueId = source.ProductAttributeValueId };
                     receipt.Lines.Add(target);
                 }
 
@@ -429,10 +440,55 @@ namespace A1Commerce.BusinessLayer.Implementation
             return note.Length > 500 ? note[..500] : note;
         }
 
-        private static void FillProductNames(IEnumerable<StockReceiptItem> lines, Dictionary<int, string> names)
+        private async Task FillNamesAsync(IEnumerable<StockReceiptItem> lines, Dictionary<int, string> names)
         {
-            foreach (var line in lines)
+            var list = lines.ToList();
+            var variants = await VariantNames.LoadAsync(_context, list.Select(l => (l.ProductAttributeId, l.ProductAttributeValueId)));
+
+            foreach (var line in list)
+            {
                 line.ProductName = names.GetValueOrDefault(line.ProductId);
+                line.VariantName = variants.GetValueOrDefault((line.ProductAttributeId, line.ProductAttributeValueId));
+            }
+        }
+
+        /// <summary>
+        /// A line names its variant by the product's options in order: ProductAttributeId = a value of the first option
+        /// (Red), ProductAttributeValueId = a value of the second (SM). A product with one option has no second value;
+        /// a product with no options has neither. Returns the problems, or null when all lines are fine.
+        /// </summary>
+        private async Task<string[]?> VariantErrorsAsync(IEnumerable<StockReceiptItem> lines)
+        {
+            var list = lines.ToList();
+            var productIds = list.Select(l => l.ProductId).Distinct().ToList();
+
+            var attributes = await _context.ProductAttributes
+                .AsNoTracking()
+                .Where(a => productIds.Contains(a.ProductId) && a.Values.Any())
+                .Select(a => new { a.ProductId, a.DisplayOrder, a.id, ValueIds = a.Values.Select(v => v.id).ToList() })
+                .ToListAsync();
+
+            var errors = new List<string>();
+
+            foreach (var line in list)
+            {
+                var options = attributes.Where(a => a.ProductId == line.ProductId).OrderBy(a => a.DisplayOrder).ThenBy(a => a.id).ToList();
+
+                if (options.Count > 2)
+                    errors.Add($"Product {line.ProductId} has more than two options, which receiving by variant does not support.");
+                else if (options.Count == 0 && (line.ProductAttributeId.HasValue || line.ProductAttributeValueId.HasValue))
+                    errors.Add($"Product {line.ProductId} has no options, so it has no variants.");
+                else if (options.Count > 0 && !line.ProductAttributeId.HasValue)
+                    errors.Add($"Product {line.ProductId} has options: choose a variant.");
+                else if (options.Count > 0 && !options[0].ValueIds.Contains(line.ProductAttributeId!.Value))
+                    errors.Add($"Product {line.ProductId}: ProductAttributeId is not a value of its first option.");
+                else if (options.Count == 1 && line.ProductAttributeValueId.HasValue)
+                    errors.Add($"Product {line.ProductId} has one option, so ProductAttributeValueId must be empty.");
+                else if (options.Count == 2 && (!line.ProductAttributeValueId.HasValue || !options[1].ValueIds.Contains(line.ProductAttributeValueId.Value)))
+                    errors.Add($"Product {line.ProductId}: ProductAttributeValueId must be a value of its second option.");
+            }
+
+            return errors.Count == 0 ? null : errors.ToArray();
         }
 
         /// <summary>Today in the server's time zone (the date the person receiving the goods sees).</summary>

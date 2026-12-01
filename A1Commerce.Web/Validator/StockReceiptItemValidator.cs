@@ -11,6 +11,14 @@ namespace A1Commerce.Web.Validator
         {
             RuleFor(x => x.ProductId).GreaterThan(0).WithMessage("A product is required.");
 
+            RuleFor(x => x.ProductAttributeId!.Value).GreaterThan(0)
+                .OverridePropertyName(nameof(StockReceiptItem.ProductAttributeId))
+                .When(x => x.ProductAttributeId.HasValue);
+
+            RuleFor(x => x.ProductAttributeValueId!.Value).GreaterThan(0)
+                .OverridePropertyName(nameof(StockReceiptItem.ProductAttributeValueId))
+                .When(x => x.ProductAttributeValueId.HasValue);
+
             RuleFor(x => x.QtyReceived).GreaterThanOrEqualTo(1);
 
             RuleFor(x => x.QtyDamaged).GreaterThanOrEqualTo(0);

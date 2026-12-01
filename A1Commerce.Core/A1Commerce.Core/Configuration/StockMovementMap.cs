@@ -11,6 +11,10 @@ namespace A1Commerce.Core.Configuration
             builder.ToTable("StockMovements");
 
             builder.Property(x => x.Note).HasMaxLength(500);
+            builder.Ignore(x => x.VariantName);
+
+            builder.HasOne<ProductAttributeValue>().WithMany().HasForeignKey(x => x.ProductAttributeId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne<ProductAttributeValue>().WithMany().HasForeignKey(x => x.ProductAttributeValueId).OnDelete(DeleteBehavior.Restrict);
 
             // A product's history in date order.
             builder.HasIndex(x => new { x.ProductId, x.CreateAt });

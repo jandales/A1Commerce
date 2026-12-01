@@ -37,8 +37,8 @@ namespace A1Commerce.Web.Validator
             RuleForEach(x => x.Lines).SetValidator(new StockReceiptItemValidator());
 
             RuleFor(x => x.Lines)
-                .Must(lines => lines.GroupBy(l => l.ProductId).All(g => g.Count() == 1))
-                .WithMessage("A product can be on a receipt only once; merge the quantities into one line.");
+                .Must(lines => lines.GroupBy(l => (l.ProductId, l.ProductAttributeId, l.ProductAttributeValueId)).All(g => g.Count() == 1))
+                .WithMessage("A product variant can be on a receipt only once; merge the quantities into one line.");
         }
     }
 }

@@ -20,9 +20,13 @@ namespace A1Commerce.Core.Configuration
 
             // Display only, filled when reading a receipt.
             builder.Ignore(x => x.ProductName);
+            builder.Ignore(x => x.VariantName);
 
-            // A product appears once per receipt. Also serves as the StockReceiptId index.
-            builder.HasIndex(x => new { x.StockReceiptId, x.ProductId }).IsUnique();
+            // A product variant appears once per receipt. Also serves as the StockReceiptId index.
+            builder.HasIndex(x => new { x.StockReceiptId, x.ProductId, x.ProductAttributeId, x.ProductAttributeValueId }).IsUnique().HasFilter(null);
+
+            builder.HasOne<ProductAttributeValue>().WithMany().HasForeignKey(x => x.ProductAttributeId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne<ProductAttributeValue>().WithMany().HasForeignKey(x => x.ProductAttributeValueId).OnDelete(DeleteBehavior.Restrict);
 
             // A product with receipt history cannot be deleted.
             builder.HasOne(x => x.Product)
