@@ -38,6 +38,8 @@ namespace A1Commerce.Core.Entities
 
         public int? StockReceiptId { get; set; }
 
+        public int? OrderId { get; set; }
+
         public string? Note { get; set; }
 
         /// <summary>Who caused the movement.</summary>

@@ -8,7 +8,7 @@ namespace A1Commerce.Core.Configuration
     {
         public void Configure(EntityTypeBuilder<StockMovement> builder)
         {
-            builder.ToTable("StockMovements");
+            builder.ToTable("StockMovements", t => t.HasCheckConstraint("CK_StockMovements_Source", "[StockReceiptId] IS NULL OR [OrderId] IS NULL"));
 
             builder.Property(x => x.Note).HasMaxLength(500);
             builder.Ignore(x => x.VariantName);
@@ -27,6 +27,11 @@ namespace A1Commerce.Core.Configuration
             builder.HasOne(x => x.StockReceipt)
                 .WithMany()
                 .HasForeignKey(x => x.StockReceiptId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.HasOne<Order>()
+                .WithMany()
+                .HasForeignKey(x => x.OrderId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             builder.HasOne<User>()

@@ -55,6 +55,12 @@ namespace A1Commerce.Infrastructure
 
         // Receiving and stock
         public DbSet<Vendor> Vendors { get; set; } = null!;
+
+        public DbSet<ShippingMethod> ShippingMethods { get; set; } = null!;
+        public DbSet<Order> Orders { get; set; } = null!;
+        public DbSet<OrderItem> OrderItems { get; set; } = null!;
+        public DbSet<OrderAddress> OrderAddresses { get; set; } = null!;
+        public DbSet<OrderPayment> OrderPayments { get; set; } = null!;
         public DbSet<StockReceipt> StockReceipts { get; set; } = null!;
         public DbSet<StockReceiptItem> StockReceiptItems { get; set; } = null!;
         public DbSet<ProductStock> ProductStocks { get; set; } = null!;
@@ -62,6 +68,7 @@ namespace A1Commerce.Infrastructure
 
         /// <summary>SQL Server sequence that numbers stock receipts (RCV-000123).</summary>
         public const string ReceiptNumberSequence = "ReceiptNumbers";
+        public const string OrderNumberSequence = "OrderNumbers";
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -91,9 +98,15 @@ namespace A1Commerce.Infrastructure
             modelBuilder.ApplyConfiguration(new StockReceiptItemMap());
             modelBuilder.ApplyConfiguration(new ProductStockMap());
             modelBuilder.ApplyConfiguration(new StockMovementMap());
+            modelBuilder.ApplyConfiguration(new ShippingMethodMap());
+            modelBuilder.ApplyConfiguration(new OrderMap());
+            modelBuilder.ApplyConfiguration(new OrderItemMap());
+            modelBuilder.ApplyConfiguration(new OrderAddressMap());
+            modelBuilder.ApplyConfiguration(new OrderPaymentMap());
 
             // A sequence, not MAX()+1, so two receipts created at the same time never get the same number.
             modelBuilder.HasSequence<long>(ReceiptNumberSequence);
+            modelBuilder.HasSequence<long>(OrderNumberSequence);
 
             DbSeed.Apply(modelBuilder);
 

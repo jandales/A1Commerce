@@ -1,0 +1,14 @@
+{
+  "created": "Pedido creado. Las unidades salieron del inventario.",
+  "paid": "Marcado como pagado.",
+  "shipped": "Pedido marcado como enviado.",
+  "delivered": "Pedido marcado como entregado.",
+  "cancelled": "Pedido cancelado. Las unidades volvieron al inventario.",
+  "out_of_stock": "No hay suficiente inventario de :product. Disponible: :available.",
+  "not_cancellable": "Solo se puede cancelar un pedido confirmado.",
+  "not_awaiting_payment": "Este pedido no está esperando pago.",
+  "not_confirmed": "Solo se puede enviar un pedido confirmado.",
+  "not_shipped": "Solo se puede entregar un pedido enviado.",
+  "invalid_references": "El pedido hace referencia a registros que no existen o no se pueden usar.",
+  "manual_only": "Los pedidos se crean con POST /api/Order/manual y se cambian con las acciones del pedido."
+}

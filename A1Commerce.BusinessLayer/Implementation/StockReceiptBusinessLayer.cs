@@ -306,16 +306,8 @@ namespace A1Commerce.BusinessLayer.Implementation
         /// product wait for each other instead of failing on the concurrency token; HOLDLOCK also locks a missing row's
         /// key, so two posts can't both create a product's first balance row. One query, in ProductId order.
         /// </summary>
-        private async Task<Dictionary<(int ProductId, int? ProductAttributeId, int? ProductAttributeValueId), ProductStock>> LockStocksAsync(IEnumerable<int> productIds)
-        {
-            var ids = productIds.Distinct().OrderBy(id => id).Cast<object>().ToArray();
-            var placeholders = string.Join(", ", ids.Select((_, i) => $"{{{i}}}"));
-
-            // Not composed with LINQ operators: the hints must stay on the table read itself.
-            return await _context.ProductStocks
-                .FromSqlRaw($"SELECT * FROM [ProductStocks] WITH (UPDLOCK, HOLDLOCK) WHERE [ProductId] IN ({placeholders})", ids)
-                .ToDictionaryAsync(s => (s.ProductId, s.ProductAttributeId, s.ProductAttributeValueId));
-        }
+        private Task<Dictionary<(int ProductId, int? ProductAttributeId, int? ProductAttributeValueId), ProductStock>> LockStocksAsync(IEnumerable<int> productIds) =>
+            StockLocks.LoadAsync(_context, productIds);
 
         /// <summary>Why a receipt could not be claimed for posting.</summary>
         private async Task<AppException> NotPostableAsync(int id)
@@ -457,39 +449,8 @@ namespace A1Commerce.BusinessLayer.Implementation
         /// (Red), ProductAttributeValueId = a value of the second (SM). A product with one option has no second value;
         /// a product with no options has neither. Returns the problems, or null when all lines are fine.
         /// </summary>
-        private async Task<string[]?> VariantErrorsAsync(IEnumerable<StockReceiptItem> lines)
-        {
-            var list = lines.ToList();
-            var productIds = list.Select(l => l.ProductId).Distinct().ToList();
-
-            var attributes = await _context.ProductAttributes
-                .AsNoTracking()
-                .Where(a => productIds.Contains(a.ProductId) && a.Values.Any())
-                .Select(a => new { a.ProductId, a.DisplayOrder, a.id, ValueIds = a.Values.Select(v => v.id).ToList() })
-                .ToListAsync();
-
-            var errors = new List<string>();
-
-            foreach (var line in list)
-            {
-                var options = attributes.Where(a => a.ProductId == line.ProductId).OrderBy(a => a.DisplayOrder).ThenBy(a => a.id).ToList();
-
-                if (options.Count > 2)
-                    errors.Add($"Product {line.ProductId} has more than two options, which receiving by variant does not support.");
-                else if (options.Count == 0 && (line.ProductAttributeId.HasValue || line.ProductAttributeValueId.HasValue))
-                    errors.Add($"Product {line.ProductId} has no options, so it has no variants.");
-                else if (options.Count > 0 && !line.ProductAttributeId.HasValue)
-                    errors.Add($"Product {line.ProductId} has options: choose a variant.");
-                else if (options.Count > 0 && !options[0].ValueIds.Contains(line.ProductAttributeId!.Value))
-                    errors.Add($"Product {line.ProductId}: ProductAttributeId is not a value of its first option.");
-                else if (options.Count == 1 && line.ProductAttributeValueId.HasValue)
-                    errors.Add($"Product {line.ProductId} has one option, so ProductAttributeValueId must be empty.");
-                else if (options.Count == 2 && (!line.ProductAttributeValueId.HasValue || !options[1].ValueIds.Contains(line.ProductAttributeValueId.Value)))
-                    errors.Add($"Product {line.ProductId}: ProductAttributeValueId must be a value of its second option.");
-            }
-
-            return errors.Count == 0 ? null : errors.ToArray();
-        }
+        private Task<string[]?> VariantErrorsAsync(IEnumerable<StockReceiptItem> lines) =>
+            VariantRules.ErrorsAsync(_context, lines.Select(l => (l.ProductId, l.ProductAttributeId, l.ProductAttributeValueId)));
 
         /// <summary>Today in the server's time zone (the date the person receiving the goods sees).</summary>
         private static DateOnly Today() => DateOnly.FromDateTime(DateTime.Now);

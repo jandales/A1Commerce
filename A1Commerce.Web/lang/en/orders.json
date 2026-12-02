@@ -1,0 +1,14 @@
+{
+  "created": "Order created. The units were taken out of stock.",
+  "paid": "Marked as paid.",
+  "shipped": "Order marked as shipped.",
+  "delivered": "Order marked as delivered.",
+  "cancelled": "Order cancelled. The units went back into stock.",
+  "out_of_stock": "Not enough stock for :product. Available: :available.",
+  "not_cancellable": "Only a confirmed order can be cancelled.",
+  "not_awaiting_payment": "This order is not waiting for payment.",
+  "not_confirmed": "Only a confirmed order can be shipped.",
+  "not_shipped": "Only a shipped order can be delivered.",
+  "invalid_references": "The order refers to records that do not exist or cannot be used.",
+  "manual_only": "Orders are created with POST /api/Order/manual and changed with the order actions."
+}

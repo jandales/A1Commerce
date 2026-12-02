@@ -48,6 +48,9 @@ try
     builder.Services.AddScoped<IProductBusinessLayer, ProductBusinessLayer>();
     builder.Services.AddScoped<IVendorBusinessLayer, VendorBusinessLayer>();
     builder.Services.AddScoped<ICustomerBusinessLayer, CustomerBusinessLayer>();
+    builder.Services.AddScoped<IOrderStockService, OrderStockService>();
+    builder.Services.AddScoped<IOrderBusinessLayer, OrderBusinessLayer>();
+    builder.Services.AddScoped<IShippingMethodBusinessLayer, ShippingMethodBusinessLayer>();
     builder.Services.AddScoped<ICustomerAccountService, CustomerAccountService>();
     builder.Services.AddScoped<IStockReceiptBusinessLayer, StockReceiptBusinessLayer>();
     builder.Services.AddScoped<IProductStockBusinessLayer, ProductStockBusinessLayer>();
