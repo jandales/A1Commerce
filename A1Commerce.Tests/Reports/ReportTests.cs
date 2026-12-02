@@ -7,7 +7,6 @@ using A1Commerce.Core.Exceptions;
 using A1Commerce.Tests.Infrastructure;
 using A1Commerce.Web.Controllers;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.Extensions.Options;
 
 namespace A1Commerce.Tests.Reports
 {
@@ -23,7 +22,7 @@ namespace A1Commerce.Tests.Reports
         private ReportService Service(out A1Commerce.Infrastructure.I25DbContext context, int lowStock = 5)
         {
             context = _db.CreateContext();
-            return new ReportService(new BaseRepository(context), Options.Create(new ReportOptions { TimeZone = "Asia/Manila", LowStock = lowStock }));
+            return new ReportService(new BaseRepository(context), new TestSettings(lowStock));
         }
 
         [Fact]

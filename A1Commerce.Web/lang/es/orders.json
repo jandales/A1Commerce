@@ -10,5 +10,6 @@
   "not_confirmed": "Solo se puede enviar un pedido confirmado.",
   "not_shipped": "Solo se puede entregar un pedido enviado.",
   "invalid_references": "El pedido hace referencia a registros que no existen o no se pueden usar.",
-  "manual_only": "Los pedidos se crean con POST /api/Order/manual y se cambian con las acciones del pedido."
+  "manual_only": "Los pedidos se crean con POST /api/Order/manual y se cambian con las acciones del pedido.",
+  "payment_method_off": "Este método de pago está desactivado en Configuración."
 }

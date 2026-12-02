@@ -20,11 +20,13 @@ namespace A1Commerce.BusinessLayer.Implementation
 
         private readonly ICurrentUser _currentUser;
         private readonly IOrderStockService _stock;
+        private readonly IStoreSettings _settings;
 
-        public OrderBusinessLayer(IRepository db, ICurrentUser currentUser, IOrderStockService stock) : base(db)
+        public OrderBusinessLayer(IRepository db, ICurrentUser currentUser, IOrderStockService stock, IStoreSettings settings) : base(db)
         {
             _currentUser = currentUser;
             _stock = stock;
+            _settings = settings;
         }
 
         public override Task AddAsync(Order entity) => throw ManualOnly();
@@ -70,6 +72,9 @@ namespace A1Commerce.BusinessLayer.Implementation
             var userId = _currentUser.Id!.Value;
             var now = DateTime.UtcNow;
             var reference = string.IsNullOrWhiteSpace(request.Reference) ? null : request.Reference.Trim();
+
+            if (!(await _settings.GetAsync()).IsPaymentEnabled(request.Method))
+                throw PaymentMethodOff(nameof(MarkOrderPaidRequest.Method));
 
             var claimed = await _context.OrderPayments
                 .Where(p => p.OrderId == id && p.Status == PaymentStatus.Awaiting && p.Order!.Status != OrderStatus.Cancelled)
@@ -253,6 +258,9 @@ namespace A1Commerce.BusinessLayer.Implementation
             if (!await _context.ShippingMethods.AnyAsync(m => m.id == request.ShippingMethodId && m.IsActive))
                 errors[nameof(ManualOrderRequest.ShippingMethodId)] = new[] { "The shipping method does not exist or is inactive." };
 
+            if (!(await _settings.GetAsync()).IsPaymentEnabled(request.Payment.Method))
+                errors[nameof(ManualOrderRequest.Payment)] = new[] { "This payment method is turned off in Settings." };
+
             var merged = request.Lines
                 .GroupBy(l => (l.ProductId, l.ProductAttributeId, l.ProductAttributeValueId))
                 .Select(g => (g.Key.ProductId, g.Key.ProductAttributeId, g.Key.ProductAttributeValueId, Quantity: g.Sum(l => l.Quantity)))
@@ -334,6 +342,10 @@ namespace A1Commerce.BusinessLayer.Implementation
                 }
             }
         }
+
+        private static BusinessRuleException PaymentMethodOff(string field) =>
+            (BusinessRuleException)new BusinessRuleException("This payment method is turned off in Settings.", new Dictionary<string, string[]> { [field] = new[] { "This payment method is turned off in Settings." } })
+                .WithKey("orders.payment_method_off");
 
         private static BusinessRuleException ManualOnly() =>
             (BusinessRuleException)new BusinessRuleException("Orders are created with POST /api/Order/manual and changed with the order actions.").WithKey("orders.manual_only");

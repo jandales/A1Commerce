@@ -10,5 +10,6 @@
   "not_confirmed": "Only a confirmed order can be shipped.",
   "not_shipped": "Only a shipped order can be delivered.",
   "invalid_references": "The order refers to records that do not exist or cannot be used.",
-  "manual_only": "Orders are created with POST /api/Order/manual and changed with the order actions."
+  "manual_only": "Orders are created with POST /api/Order/manual and changed with the order actions.",
+  "payment_method_off": "This payment method is turned off in Settings."
 }

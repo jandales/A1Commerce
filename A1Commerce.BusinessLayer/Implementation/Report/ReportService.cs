@@ -2,26 +2,23 @@ using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
 using A1Commerce.Core.DTO;
 using A1Commerce.Infrastructure;
-using Microsoft.Extensions.Options;
 
 namespace A1Commerce.BusinessLayer.Implementation
 {
     public class ReportService : IReportService
     {
         private readonly I25DbContext _db;
-        private readonly ReportOptions _options;
-        private readonly TimeZoneInfo _zone;
+        private readonly IStoreSettings _settings;
 
-        public ReportService(IRepository repository, IOptions<ReportOptions> options)
+        public ReportService(IRepository repository, IStoreSettings settings)
         {
             _db = repository.Context;
-            _options = options.Value;
-            _zone = ReportRange.FindZone(_options.TimeZone);
+            _settings = settings;
         }
 
         public async Task<ReportOverviewDto> OverviewAsync(ReportQuery query)
         {
-            var range = Resolve(query);
+            var range = await ResolveAsync(query);
             var overview = new OverviewQueries(_db);
 
             var summary = await overview.SummaryAsync(range);
@@ -68,31 +65,31 @@ namespace A1Commerce.BusinessLayer.Implementation
 
         public async Task<ReportResult<List<ReportProductRowDto>>> ProductsAsync(ReportQuery query)
         {
-            var range = Resolve(query);
+            var range = await ResolveAsync(query);
             return Wrap(range, await new ProductQueries(_db).ProductsAsync(range));
         }
 
         public async Task<ReportResult<List<ReportVariantRowDto>>> VariantsAsync(ReportQuery query, int productId)
         {
-            var range = Resolve(query);
+            var range = await ResolveAsync(query);
             return Wrap(range, await new ProductQueries(_db).VariantsAsync(range, productId));
         }
 
         public async Task<ReportResult<List<ReportCategoryRowDto>>> CategoriesAsync(ReportQuery query)
         {
-            var range = Resolve(query);
+            var range = await ResolveAsync(query);
             return Wrap(range, await new ProductQueries(_db).CategoriesAsync(range));
         }
 
         public async Task<ReportResult<ReportPaymentsDto>> PaymentsAsync(ReportQuery query)
         {
-            var range = Resolve(query);
+            var range = await ResolveAsync(query);
             return Wrap(range, await new SalesBreakdownQueries(_db).PaymentsAsync(range));
         }
 
         public async Task<ReportResult<List<ReportGroupRowDto>>> ChannelsAsync(ReportQuery query)
         {
-            var range = Resolve(query);
+            var range = await ResolveAsync(query);
             return Wrap(range, await new SalesBreakdownQueries(_db).ChannelsAsync(range));
         }
 
@@ -100,27 +97,30 @@ namespace A1Commerce.BusinessLayer.Implementation
 
         public async Task<ReportResult<List<ReportDiscountRowDto>>> DiscountsAsync(ReportQuery query)
         {
-            var range = Resolve(query);
+            var range = await ResolveAsync(query);
             return Wrap(range, await new SalesBreakdownQueries(_db).DiscountsAsync(range));
         }
 
         public async Task<ReportResult<ReportInventoryDto>> InventoryAsync(ReportQuery query)
         {
-            var range = Resolve(query);
-            return Wrap(range, await new InventoryQueries(_db).InventoryAsync(range, _options.LowStock));
+            var range = await ResolveAsync(query);
+            return Wrap(range, await new InventoryQueries(_db).InventoryAsync(range, (await _settings.GetAsync()).LowStockThreshold));
         }
 
-        public Task<ReportFile> ExportAsync(string tab, ReportQuery query, int? productId) =>
-            new ReportExport(this, Resolve(query)).BuildAsync(tab, query, productId);
+        public async Task<ReportFile> ExportAsync(string tab, ReportQuery query, int? productId) =>
+            await new ReportExport(this, await ResolveAsync(query)).BuildAsync(tab, query, productId);
 
         internal async Task<ReportResult<ReportCustomersDto>> CustomersAsync(ReportQuery query, int? limit)
         {
-            var range = Resolve(query);
+            var range = await ResolveAsync(query);
             return Wrap(range, await new SalesBreakdownQueries(_db).CustomersAsync(range, limit));
         }
 
-        private ReportRange Resolve(ReportQuery query) =>
-            ReportRange.Resolve(query.Range, query.From, query.To, _zone, DateTime.UtcNow);
+        private async Task<ReportRange> ResolveAsync(ReportQuery query)
+        {
+            var settings = await _settings.GetAsync();
+            return ReportRange.Resolve(query.Range, query.From, query.To, ReportRange.FindZone(settings.TimeZone), DateTime.UtcNow);
+        }
 
         private static ReportResult<T> Wrap<T>(ReportRange range, T data) => new() { Range = range.ToDto(), Data = data };
     }

@@ -50,6 +50,13 @@ try
     builder.Services.AddScoped<ICustomerBusinessLayer, CustomerBusinessLayer>();
     builder.Services.AddScoped<IOrderStockService, OrderStockService>();
     builder.Services.AddScoped<IOrderBusinessLayer, OrderBusinessLayer>();
+    builder.Services.AddMemoryCache();
+    builder.Services.AddScoped<IStoreSettings, StoreSettingsReader>();
+    builder.Services.AddScoped<IStoreSettingService, StoreSettingService>();
+    builder.Services.AddScoped<IGeneralSettingService, GeneralSettingService>();
+    builder.Services.AddScoped<ICompanySettingService, CompanySettingService>();
+    builder.Services.AddScoped<IInventorySettingService, InventorySettingService>();
+    builder.Services.AddScoped<IPaymentSettingService, PaymentSettingService>();
     builder.Services.AddScoped<IReportService, ReportService>();
     builder.Services.Configure<ReportOptions>(builder.Configuration.GetSection("Reports"));
     builder.Services.AddScoped<IShippingMethodBusinessLayer, ShippingMethodBusinessLayer>();

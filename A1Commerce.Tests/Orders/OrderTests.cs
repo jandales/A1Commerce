@@ -24,7 +24,7 @@ namespace A1Commerce.Tests.Orders
         {
             context = _db.CreateContext();
             var repository = new BaseRepository(context);
-            return new OrderBusinessLayer(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository));
+            return new OrderBusinessLayer(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), new TestSettings());
         }
 
         private async Task<ShippingMethod> ShippingAsync(bool isActive = true)

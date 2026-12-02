@@ -1447,6 +1447,138 @@ namespace A1Commerce.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("A1Commerce.Core.Entities.StoreSetting", b =>
+                {
+                    b.Property<int>("id")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("BankTransferEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CashEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CashOnDeliveryEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CompanyAddress")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CompanyCity")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CompanyCountry")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CompanyName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("CompanyPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CompanyPostalCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CompanyRegion")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime?>("CreateAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("DateFormat")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("GCashEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("LowStockThreshold")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("MayaEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("OtherEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("StoreEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("StoreName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("StoreUrl")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Tagline")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TimeFormat")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("intConcurrencyId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("id");
+
+                    b.ToTable("StoreSettings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_StoreSettings_LowStock", "[LowStockThreshold] >= 0 AND [LowStockThreshold] <= 1000");
+
+                            t.HasCheckConstraint("CK_StoreSettings_SingleRow", "[id] = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            id = 1,
+                            BankTransferEnabled = true,
+                            CashEnabled = true,
+                            CashOnDeliveryEnabled = true,
+                            CreateAt = new DateTime(2026, 12, 3, 0, 0, 0, 0, DateTimeKind.Utc),
+                            CurrencyCode = "USD",
+                            DateFormat = "d MMM yyyy",
+                            GCashEnabled = true,
+                            LowStockThreshold = 5,
+                            MayaEnabled = true,
+                            ModifiedAt = new DateTime(2026, 12, 3, 0, 0, 0, 0, DateTimeKind.Utc),
+                            OtherEnabled = true,
+                            StoreName = "A1Commerce",
+                            TimeFormat = "12h",
+                            TimeZone = "Asia/Manila",
+                            intConcurrencyId = 0
+                        });
+                });
+
             modelBuilder.Entity("A1Commerce.Core.Entities.User", b =>
                 {
                     b.Property<int>("id")

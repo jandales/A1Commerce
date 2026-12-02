@@ -56,6 +56,7 @@ namespace A1Commerce.Infrastructure
         // Receiving and stock
         public DbSet<Vendor> Vendors { get; set; } = null!;
 
+        public DbSet<StoreSetting> StoreSettings { get; set; } = null!;
         public DbSet<ShippingMethod> ShippingMethods { get; set; } = null!;
         public DbSet<Order> Orders { get; set; } = null!;
         public DbSet<OrderItem> OrderItems { get; set; } = null!;
@@ -98,6 +99,7 @@ namespace A1Commerce.Infrastructure
             modelBuilder.ApplyConfiguration(new StockReceiptItemMap());
             modelBuilder.ApplyConfiguration(new ProductStockMap());
             modelBuilder.ApplyConfiguration(new StockMovementMap());
+            modelBuilder.ApplyConfiguration(new StoreSettingMap());
             modelBuilder.ApplyConfiguration(new ShippingMethodMap());
             modelBuilder.ApplyConfiguration(new OrderMap());
             modelBuilder.ApplyConfiguration(new OrderItemMap());
