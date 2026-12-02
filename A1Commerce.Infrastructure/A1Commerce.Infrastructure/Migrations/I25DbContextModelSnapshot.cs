@@ -592,6 +592,8 @@ namespace A1Commerce.Infrastructure.Migrations
 
                     b.HasIndex("Status");
 
+                    b.HasIndex("OrderDate", "Status");
+
                     b.ToTable("Orders", null, t =>
                         {
                             t.HasCheckConstraint("CK_Orders_DiscountAmount", "[DiscountAmount] >= 0");
@@ -1303,6 +1305,8 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.HasIndex("UserId");
 
                     b.HasIndex("ProductId", "CreateAt");
+
+                    b.HasIndex("Reason", "CreateAt");
 
                     b.ToTable("StockMovements", null, t =>
                         {

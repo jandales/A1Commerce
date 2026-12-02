@@ -29,6 +29,7 @@ namespace A1Commerce.Core.Configuration
             builder.HasIndex(x => x.Status);
             builder.HasIndex(x => x.Channel);
             builder.HasIndex(x => x.OrderDate);
+            builder.HasIndex(x => new { x.OrderDate, x.Status });
 
             builder.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne(x => x.ShippingMethod).WithMany().HasForeignKey(x => x.ShippingMethodId).OnDelete(DeleteBehavior.Restrict);

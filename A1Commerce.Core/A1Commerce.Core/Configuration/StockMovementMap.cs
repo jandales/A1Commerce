@@ -18,6 +18,7 @@ namespace A1Commerce.Core.Configuration
 
             // A product's history in date order.
             builder.HasIndex(x => new { x.ProductId, x.CreateAt });
+            builder.HasIndex(x => new { x.Reason, x.CreateAt });
 
             builder.HasOne(x => x.Product)
                 .WithMany()

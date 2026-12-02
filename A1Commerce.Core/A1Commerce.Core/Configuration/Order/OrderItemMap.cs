@@ -21,6 +21,7 @@ namespace A1Commerce.Core.Configuration
             builder.Property(x => x.UnitCost).HasColumnType("decimal(12,2)");
 
             builder.HasIndex(x => new { x.OrderId, x.ProductId, x.ProductAttributeId, x.ProductAttributeValueId }).IsUnique();
+            builder.HasIndex(x => x.ProductId);
 
             builder.HasOne(x => x.Product).WithMany().HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
         }
