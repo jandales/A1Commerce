@@ -1,4 +1,4 @@
-﻿using A1Commerce.BusinessLayer.Implementation;
+using A1Commerce.BusinessLayer.Implementation;
 using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
 using A1Commerce.Infrastructure.Extensions;
@@ -18,6 +18,7 @@ using A1Commerce.Web.Versioning;
 using A1Commerce.Web.Localization;
 using A1Commerce.Core.Localization;
 using A1Commerce.Web.Auth;
+using A1Commerce.Web.Customers;
 using A1Commerce.Web.Health;
 using A1Commerce.Web.Logging;
 using A1Commerce.Web.RateLimiting;
@@ -46,6 +47,8 @@ try
     builder.Services.AddScoped<IAttributeBusinessLayer, AttributeBusinessLayer>();
     builder.Services.AddScoped<IProductBusinessLayer, ProductBusinessLayer>();
     builder.Services.AddScoped<IVendorBusinessLayer, VendorBusinessLayer>();
+    builder.Services.AddScoped<ICustomerBusinessLayer, CustomerBusinessLayer>();
+    builder.Services.AddScoped<ICustomerAccountService, CustomerAccountService>();
     builder.Services.AddScoped<IStockReceiptBusinessLayer, StockReceiptBusinessLayer>();
     builder.Services.AddScoped<IProductStockBusinessLayer, ProductStockBusinessLayer>();
 
@@ -118,6 +121,7 @@ try
 
     // Authentication + roles: JWT access tokens, refresh tokens, the current user. See "Auth" in appsettings.
     builder.Services.AddI25Auth(builder.Configuration, builder.Environment);
+    builder.Services.AddCustomerAuth(builder.Configuration);
 
     // CORS (which browser front ends may call the API) and security headers. See "Cors" and "SecurityHeaders" in appsettings.
     builder.Services.AddI25Security(builder.Configuration, builder.Environment);
