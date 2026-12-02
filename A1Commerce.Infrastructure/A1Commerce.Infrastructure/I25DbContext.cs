@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using A1Commerce.Core.Entities;
 using A1Commerce.Core.Auth;
 using A1Commerce.Core.Configuration;
@@ -35,6 +35,13 @@ namespace A1Commerce.Infrastructure
         public DbSet<RefreshToken> RefreshTokens { get; set; } = null!;
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; } = null!;
 
+        // Storefront customers
+        public DbSet<Customer> Customers { get; set; } = null!;
+        public DbSet<CustomerAddress> CustomerAddresses { get; set; } = null!;
+        public DbSet<CustomerEmailVerificationToken> CustomerEmailVerificationTokens { get; set; } = null!;
+        public DbSet<CustomerRefreshToken> CustomerRefreshTokens { get; set; } = null!;
+        public DbSet<CustomerPasswordResetToken> CustomerPasswordResetTokens { get; set; } = null!;
+
         // Catalog
         public DbSet<Category> Categories { get; set; } = null!;
 
@@ -68,6 +75,11 @@ namespace A1Commerce.Infrastructure
             modelBuilder.ApplyConfiguration(new UserRoleMap());
             modelBuilder.ApplyConfiguration(new RefreshTokenMap());
             modelBuilder.ApplyConfiguration(new PasswordResetTokenMap());
+            modelBuilder.ApplyConfiguration(new CustomerMap());
+            modelBuilder.ApplyConfiguration(new CustomerAddressMap());
+            modelBuilder.ApplyConfiguration(new CustomerEmailVerificationTokenMap());
+            modelBuilder.ApplyConfiguration(new CustomerRefreshTokenMap());
+            modelBuilder.ApplyConfiguration(new CustomerPasswordResetTokenMap());
             modelBuilder.ApplyConfiguration(new CategoryMap());
             modelBuilder.ApplyConfiguration(new AttributeMap());
             modelBuilder.ApplyConfiguration(new ProductMap());
