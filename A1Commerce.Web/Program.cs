@@ -62,6 +62,7 @@ try
     builder.Services.AddScoped<IShippingMethodBusinessLayer, ShippingMethodBusinessLayer>();
     builder.Services.AddScoped<ICourierBusinessLayer, CourierBusinessLayer>();
     builder.Services.AddScoped<ICouponBusinessLayer, CouponBusinessLayer>();
+    builder.Services.AddScoped<IReviewBusinessLayer, ReviewBusinessLayer>();
     builder.Services.AddScoped<ICustomerAccountService, CustomerAccountService>();
     builder.Services.AddScoped<IStockReceiptBusinessLayer, StockReceiptBusinessLayer>();
     builder.Services.AddScoped<IProductStockBusinessLayer, ProductStockBusinessLayer>();
