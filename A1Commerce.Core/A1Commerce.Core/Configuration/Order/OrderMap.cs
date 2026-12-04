@@ -17,6 +17,7 @@ namespace A1Commerce.Core.Configuration
 
             builder.Property(x => x.Number).IsRequired().HasMaxLength(20);
             builder.Property(x => x.Note).HasMaxLength(2000);
+            builder.Property(x => x.TrackingNumber).HasMaxLength(100);
             builder.Property(x => x.Subtotal).HasColumnType("decimal(12,2)");
             builder.Property(x => x.ShippingCharge).HasColumnType("decimal(12,2)");
             builder.Property(x => x.DiscountValue).HasColumnType("decimal(12,2)");
@@ -33,6 +34,7 @@ namespace A1Commerce.Core.Configuration
 
             builder.HasOne(x => x.Customer).WithMany().HasForeignKey(x => x.CustomerId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne(x => x.ShippingMethod).WithMany().HasForeignKey(x => x.ShippingMethodId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne(x => x.Courier).WithMany().HasForeignKey(x => x.CourierId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne<User>().WithMany().HasForeignKey(x => x.CancelledByUserId).OnDelete(DeleteBehavior.Restrict);
 

@@ -47,9 +47,9 @@ namespace A1Commerce.Web.Controllers
         }
 
         [HttpPost("{id}/ship")]
-        public async Task<IActionResult> Ship(int id)
+        public async Task<IActionResult> Ship(int id, [FromBody] ShipOrderRequest? request = null)
         {
-            var order = await _orders.ShipAsync(id);
+            var order = await _orders.ShipAsync(id, request?.CourierId, request?.TrackingNumber);
             await EvictResponseCacheAsync();
 
             return OkResponse(order, Translate("orders.shipped"));

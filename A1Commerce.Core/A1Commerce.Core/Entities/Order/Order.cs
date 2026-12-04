@@ -16,6 +16,8 @@ namespace A1Commerce.Core.Entities
         public DateTime OrderDate { get; set; }
 
         public int ShippingMethodId { get; set; }
+        public int? CourierId { get; set; }
+        public string? TrackingNumber { get; set; }
 
         public decimal Subtotal { get; set; }
 
@@ -50,5 +52,6 @@ namespace A1Commerce.Core.Entities
 
         [JsonIgnore]
         public ShippingMethod? ShippingMethod { get; set; }
+        public Courier? Courier { get; set; }
     }
 }

@@ -9,7 +9,7 @@ namespace A1Commerce.BusinessLayer.Implementation
 
         Task<Order> MarkPaidAsync(int id, MarkOrderPaidRequest request);
 
-        Task<Order> ShipAsync(int id);
+        Task<Order> ShipAsync(int id, int? courierId = null, string? trackingNumber = null);
 
         Task<Order> DeliverAsync(int id);
 

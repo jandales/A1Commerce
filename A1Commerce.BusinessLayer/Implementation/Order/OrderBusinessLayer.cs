@@ -42,6 +42,7 @@ namespace A1Commerce.BusinessLayer.Implementation
                 .Include(o => o.Lines.OrderBy(l => l.id))
                 .Include(o => o.Address)
                 .Include(o => o.Payment)
+                .Include(o => o.Courier)
                 .FirstOrDefaultAsync(o => o.id == id);
 
             if (order == null)
@@ -96,9 +97,24 @@ namespace A1Commerce.BusinessLayer.Implementation
             return (await GetByIdAsync(id))!;
         }
 
-        public async Task<Order> ShipAsync(int id)
+        public async Task<Order> ShipAsync(int id, int? courierId = null, string? trackingNumber = null)
         {
+            if (trackingNumber is { Length: > 100 })
+                throw new BusinessRuleException("The tracking number is too long.", new Dictionary<string, string[]> { [nameof(ShipOrderRequest.TrackingNumber)] = new[] { "Keep the tracking number under 100 characters." } }).WithKey("orders.invalid_references");
+
+            if (courierId is int cid && !await _context.Couriers.AnyAsync(c => c.id == cid && c.IsActive))
+                throw new BusinessRuleException("The courier does not exist or is inactive.", new Dictionary<string, string[]> { [nameof(ShipOrderRequest.CourierId)] = new[] { "The courier does not exist or is inactive." } }).WithKey("orders.invalid_references");
+
             await MoveAsync(id, OrderStatus.Confirmed, OrderStatus.Shipped, "orders.not_confirmed", "Only a confirmed order can be shipped.");
+
+            // Keeps the courier chosen when the order was created if none is given now.
+            if (courierId is int chosen)
+                await _dbSet.Where(o => o.id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.CourierId, (int?)chosen));
+
+            var tracking = string.IsNullOrWhiteSpace(trackingNumber) ? null : trackingNumber.Trim();
+            if (tracking != null)
+                await _dbSet.Where(o => o.id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.TrackingNumber, tracking));
+
             return (await GetByIdAsync(id))!;
         }
 
@@ -157,6 +173,7 @@ namespace A1Commerce.BusinessLayer.Implementation
                 Status = OrderStatus.Confirmed,
                 OrderDate = plan.OrderDate,
                 ShippingMethodId = request.ShippingMethodId,
+                CourierId = request.CourierId,
                 Subtotal = plan.Subtotal,
                 ShippingCharge = OrderMath.Round(request.ShippingCharge),
                 DiscountType = request.DiscountType,
@@ -257,6 +274,9 @@ namespace A1Commerce.BusinessLayer.Implementation
 
             if (!await _context.ShippingMethods.AnyAsync(m => m.id == request.ShippingMethodId && m.IsActive))
                 errors[nameof(ManualOrderRequest.ShippingMethodId)] = new[] { "The shipping method does not exist or is inactive." };
+
+            if (request.CourierId is int courierId && !await _context.Couriers.AnyAsync(c => c.id == courierId && c.IsActive))
+                errors[nameof(ManualOrderRequest.CourierId)] = new[] { "The courier does not exist or is inactive." };
 
             if (!(await _settings.GetAsync()).IsPaymentEnabled(request.Payment.Method))
                 errors[nameof(ManualOrderRequest.Payment)] = new[] { "This payment method is turned off in Settings." };

@@ -567,6 +567,9 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.Property<int>("Channel")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CourierId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("CreateAt")
                         .HasColumnType("datetime2");
 
@@ -615,6 +618,10 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.Property<decimal>("Subtotal")
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<string>("TrackingNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int?>("intConcurrencyId")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
@@ -624,6 +631,8 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.HasIndex("CancelledByUserId");
 
                     b.HasIndex("Channel");
+
+                    b.HasIndex("CourierId");
 
                     b.HasIndex("CreatedByUserId");
 
@@ -1807,6 +1816,11 @@ namespace A1Commerce.Infrastructure.Migrations
                         .HasForeignKey("CancelledByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("A1Commerce.Core.Entities.Courier", "Courier")
+                        .WithMany()
+                        .HasForeignKey("CourierId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("A1Commerce.Core.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
@@ -1823,6 +1837,8 @@ namespace A1Commerce.Infrastructure.Migrations
                         .HasForeignKey("ShippingMethodId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Courier");
 
                     b.Navigation("Customer");
 

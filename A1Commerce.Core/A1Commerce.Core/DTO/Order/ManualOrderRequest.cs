@@ -8,6 +8,7 @@ namespace A1Commerce.Core.DTO
         public OrderAddressDto Address { get; set; } = new();
         public List<ManualOrderLineDto> Lines { get; set; } = new();
         public int ShippingMethodId { get; set; }
+        public int? CourierId { get; set; }
         public decimal ShippingCharge { get; set; }
         public DiscountType? DiscountType { get; set; }
         public decimal DiscountValue { get; set; }
