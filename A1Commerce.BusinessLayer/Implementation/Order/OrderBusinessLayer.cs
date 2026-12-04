@@ -170,8 +170,10 @@ namespace A1Commerce.BusinessLayer.Implementation
                 CourierId = request.CourierId,
                 Subtotal = plan.Subtotal,
                 ShippingCharge = OrderMath.Round(request.ShippingCharge),
-                DiscountType = request.DiscountType,
-                DiscountValue = OrderMath.Round(request.DiscountValue),
+                CouponId = plan.CouponId,
+                CouponCode = plan.CouponCode,
+                DiscountType = plan.CouponId == null ? request.DiscountType : null,
+                DiscountValue = plan.CouponId == null ? OrderMath.Round(request.DiscountValue) : 0m,
                 DiscountAmount = plan.Discount,
                 GrossTotal = plan.Gross,
                 Note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim(),
@@ -219,6 +221,9 @@ namespace A1Commerce.BusinessLayer.Implementation
             _dbSet.Add(order);
             await _context.SaveChangesAsync();
 
+            if (plan.CouponId is int couponId)
+                await UseCouponAsync(couponId, order, request.CustomerId);
+
             _stock.RecordSold(order, userId, taken);
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -246,10 +251,49 @@ namespace A1Commerce.BusinessLayer.Implementation
             if (cancelNote != null)
                 order.Note = string.IsNullOrEmpty(order.Note) ? "Cancelled: " + cancelNote : order.Note + "\nCancelled: " + cancelNote;
 
+            await GiveCouponBackAsync(order);
+
             await _stock.RestockAsync(order, cancelNote, userId);
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
+        }
+
+        private async Task UseCouponAsync(int couponId, Order order, int? customerId)
+        {
+            var coupon = await _context.Coupons.FirstAsync(c => c.id == couponId);
+
+            if (coupon.UsageLimit > 0 && coupon.UsageCount >= coupon.UsageLimit)
+                throw new ConflictException("This coupon has reached its usage limit.").WithKey("coupons.limit_reached");
+
+            coupon.UsageCount++;
+
+            _context.CouponUsages.Add(new CouponUsage
+            {
+                CouponId = couponId,
+                OrderId = order.id,
+                CustomerId = customerId,
+                Code = order.CouponCode ?? coupon.Code,
+                Amount = order.DiscountAmount
+            });
+        }
+
+        private async Task GiveCouponBackAsync(Order order)
+        {
+            if (order.CouponId is not int couponId)
+                return;
+
+            var usage = await _context.CouponUsages.FirstOrDefaultAsync(u => u.OrderId == order.id && !u.IsCancelled);
+
+            if (usage == null)
+                return;
+
+            usage.IsCancelled = true;
+
+            var coupon = await _context.Coupons.FirstAsync(c => c.id == couponId);
+
+            if (coupon.UsageCount > 0)
+                coupon.UsageCount--;
         }
 
         private async Task<OrderPlan> PlanAsync(ManualOrderRequest request)
@@ -313,6 +357,20 @@ namespace A1Commerce.BusinessLayer.Implementation
             var subtotal = lines.Sum(l => l.LineTotal);
             var shipping = OrderMath.Round(request.ShippingCharge);
             var discount = OrderMath.Discount(request.DiscountType, request.DiscountValue, subtotal);
+            CouponResult? coupon = null;
+
+            if (!string.IsNullOrWhiteSpace(request.CouponCode))
+            {
+                var message = request.DiscountType != null
+                    ? "Use either a coupon or a discount, not both."
+                    : (coupon = await CouponRules.EvaluateAsync(_context, request.CouponCode, request.CustomerId, lines.Select(l => new CouponLine(l.ProductId, l.LineTotal)).ToList())) is { Valid: false } bad ? bad.Message : null;
+
+                if (message != null)
+                    throw new BusinessRuleException(message, new Dictionary<string, string[]> { [nameof(ManualOrderRequest.CouponCode)] = new[] { message } }).WithKey("orders.invalid_coupon");
+
+                discount = coupon!.Discount;
+            }
+
             var today = DateTime.UtcNow;
             var date = request.OrderDate?.Date ?? today.Date;
 
@@ -321,6 +379,8 @@ namespace A1Commerce.BusinessLayer.Implementation
                 Lines = lines,
                 Subtotal = subtotal,
                 Discount = discount,
+                CouponId = coupon?.CouponId,
+                CouponCode = coupon?.Code,
                 Gross = OrderMath.Gross(subtotal, shipping, discount),
                 OrderDate = date == today.Date ? today : date + today.TimeOfDay
             };

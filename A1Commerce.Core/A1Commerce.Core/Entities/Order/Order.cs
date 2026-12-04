@@ -17,6 +17,8 @@ namespace A1Commerce.Core.Entities
 
         public int ShippingMethodId { get; set; }
         public int? CourierId { get; set; }
+        public int? CouponId { get; set; }
+        public string? CouponCode { get; set; }
         public string? TrackingNumber { get; set; }
 
         public decimal Subtotal { get; set; }

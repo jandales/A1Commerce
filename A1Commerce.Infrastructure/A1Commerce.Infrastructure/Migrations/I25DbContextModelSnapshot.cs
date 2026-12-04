@@ -207,6 +207,180 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.ToTable("Categories", (string)null);
                 });
 
+            modelBuilder.Entity("A1Commerce.Core.Entities.Coupon", b =>
+                {
+                    b.Property<int>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime?>("CreateAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<decimal>("MaxDiscount")
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("MinSpend")
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("PerCustomerLimit")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StartsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsageCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsageLimit")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("intConcurrencyId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Coupons", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Coupons_Amount", "[Amount] >= 0");
+
+                            t.HasCheckConstraint("CK_Coupons_MaxDiscount", "[MaxDiscount] >= 0");
+
+                            t.HasCheckConstraint("CK_Coupons_MinSpend", "[MinSpend] >= 0");
+
+                            t.HasCheckConstraint("CK_Coupons_PerCustomerLimit", "[PerCustomerLimit] >= 0");
+
+                            t.HasCheckConstraint("CK_Coupons_Percent", "[Type] <> 0 OR [Amount] <= 100");
+
+                            t.HasCheckConstraint("CK_Coupons_UsageCount", "[UsageCount] >= 0");
+
+                            t.HasCheckConstraint("CK_Coupons_UsageLimit", "[UsageLimit] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("A1Commerce.Core.Entities.CouponProduct", b =>
+                {
+                    b.Property<int>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("id"));
+
+                    b.Property<int>("CouponId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CreateAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("Exclude")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("intConcurrencyId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("CouponId", "ProductId")
+                        .IsUnique();
+
+                    b.ToTable("CouponProducts", (string)null);
+                });
+
+            modelBuilder.Entity("A1Commerce.Core.Entities.CouponUsage", b =>
+                {
+                    b.Property<int>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("CouponId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CreateAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CustomerId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsCancelled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("intConcurrencyId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("OrderId")
+                        .IsUnique();
+
+                    b.HasIndex("CouponId", "CustomerId");
+
+                    b.ToTable("CouponUsages", (string)null);
+                });
+
             modelBuilder.Entity("A1Commerce.Core.Entities.Courier", b =>
                 {
                     b.Property<int>("id")
@@ -567,6 +741,13 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.Property<int>("Channel")
                         .HasColumnType("int");
 
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int?>("CouponId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("CourierId")
                         .HasColumnType("int");
 
@@ -631,6 +812,8 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.HasIndex("CancelledByUserId");
 
                     b.HasIndex("Channel");
+
+                    b.HasIndex("CouponId");
 
                     b.HasIndex("CourierId");
 
@@ -1773,6 +1956,47 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.Navigation("AuditLog");
                 });
 
+            modelBuilder.Entity("A1Commerce.Core.Entities.CouponProduct", b =>
+                {
+                    b.HasOne("A1Commerce.Core.Entities.Coupon", "Coupon")
+                        .WithMany("Products")
+                        .HasForeignKey("CouponId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("A1Commerce.Core.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Coupon");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("A1Commerce.Core.Entities.CouponUsage", b =>
+                {
+                    b.HasOne("A1Commerce.Core.Entities.Coupon", "Coupon")
+                        .WithMany()
+                        .HasForeignKey("CouponId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("A1Commerce.Core.Entities.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("A1Commerce.Core.Entities.Order", null)
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Coupon");
+                });
+
             modelBuilder.Entity("A1Commerce.Core.Entities.CustomerAddress", b =>
                 {
                     b.HasOne("A1Commerce.Core.Entities.Customer", null)
@@ -1814,6 +2038,11 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.HasOne("A1Commerce.Core.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("CancelledByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("A1Commerce.Core.Entities.Coupon", null)
+                        .WithMany()
+                        .HasForeignKey("CouponId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("A1Commerce.Core.Entities.Courier", "Courier")
@@ -2093,6 +2322,11 @@ namespace A1Commerce.Infrastructure.Migrations
             modelBuilder.Entity("A1Commerce.Core.Entities.AuditLog", b =>
                 {
                     b.Navigation("AuditLogChanges");
+                });
+
+            modelBuilder.Entity("A1Commerce.Core.Entities.Coupon", b =>
+                {
+                    b.Navigation("Products");
                 });
 
             modelBuilder.Entity("A1Commerce.Core.Entities.Customer", b =>

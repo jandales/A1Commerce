@@ -59,6 +59,9 @@ namespace A1Commerce.Infrastructure
         public DbSet<StoreSetting> StoreSettings { get; set; } = null!;
         public DbSet<ShippingMethod> ShippingMethods { get; set; } = null!;
         public DbSet<Courier> Couriers { get; set; } = null!;
+        public DbSet<Coupon> Coupons { get; set; } = null!;
+        public DbSet<CouponProduct> CouponProducts { get; set; } = null!;
+        public DbSet<CouponUsage> CouponUsages { get; set; } = null!;
         public DbSet<Order> Orders { get; set; } = null!;
         public DbSet<OrderItem> OrderItems { get; set; } = null!;
         public DbSet<OrderAddress> OrderAddresses { get; set; } = null!;
@@ -103,6 +106,9 @@ namespace A1Commerce.Infrastructure
             modelBuilder.ApplyConfiguration(new StoreSettingMap());
             modelBuilder.ApplyConfiguration(new ShippingMethodMap());
             modelBuilder.ApplyConfiguration(new CourierMap());
+            modelBuilder.ApplyConfiguration(new CouponMap());
+            modelBuilder.ApplyConfiguration(new CouponProductMap());
+            modelBuilder.ApplyConfiguration(new CouponUsageMap());
             modelBuilder.ApplyConfiguration(new OrderMap());
             modelBuilder.ApplyConfiguration(new OrderItemMap());
             modelBuilder.ApplyConfiguration(new OrderAddressMap());
