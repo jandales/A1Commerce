@@ -10,16 +10,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace A1Commerce.BusinessLayer.Implementation
 {
-    /// <summary>
-    /// Stock receipts (docs/receiving-implementation.md). A receipt is created and edited as a Draft without touching
-    /// stock, then posted once: every line is added to its product's balance and written to the ledger in one transaction.
-    /// Field rules are in StockReceiptValidator; this class checks what needs the database and owns the server-set fields
-    /// (Number, Status, CreatedBy, Posted*), ignoring whatever a client sends for them.
-    /// </summary>
     public class StockReceiptBusinessLayer : BaseBusinessLayer<StockReceipt>, IStockReceiptBusinessLayer
     {
-        // Balances are read under lock (LockStocksAsync), so these are a backstop: SQL Server errors and concurrency
-        // conflicts after which a post is simply tried again (deadlock victim, unique-index clash on a new balance row).
         private const int Deadlock = 1205;
         private const int UniqueIndexViolation = 2601;
         private const int UniqueConstraintViolation = 2627;
@@ -32,7 +24,6 @@ namespace A1Commerce.BusinessLayer.Implementation
             _currentUser = currentUser;
         }
 
-        /// <summary>The receipt with its vendor and lines (with product names).</summary>
         public override async Task<StockReceipt?> GetByIdAsync(int id)
         {
             var receipt = await _dbSet
@@ -57,13 +48,10 @@ namespace A1Commerce.BusinessLayer.Implementation
             return receipt;
         }
 
-        /// <summary>The list shows the vendor; lines are loaded only on the detail.</summary>
         protected override IQueryable<StockReceipt> ListQuery() => _dbSet.AsNoTracking().Include(r => r.Vendor);
 
-        /// <summary>Creates a Draft with its lines. Stock is not changed.</summary>
         public override async Task AddAsync(StockReceipt entity)
         {
-            // Only reached through admin-only endpoints, so someone is always signed in.
             var userId = _currentUser.Id!.Value;
             var productNames = await EnsureReferencesExistAsync(entity, currentVendorId: null);
 
@@ -92,10 +80,6 @@ namespace A1Commerce.BusinessLayer.Implementation
             await FillNamesAsync(entity.Lines, productNames);
         }
 
-        /// <summary>
-        /// Replaces a Draft's header and lines with what was sent (lines are matched by product, so unchanged lines keep
-        /// their ids). 409 when the receipt is posted.
-        /// </summary>
         public override async Task UpdateSync(StockReceipt entity)
         {
             var existing = await FindDraftAsync(entity.id);
@@ -109,14 +93,12 @@ namespace A1Commerce.BusinessLayer.Implementation
             if (entity.ReceivedAt != default)
                 existing.ReceivedAt = entity.ReceivedAt;
 
-            // Always update the receipt row, even when only lines changed, so its concurrency token is checked.
             existing.ModifiedAt = DateTime.UtcNow;
 
             SyncLines(entity.Lines, existing);
 
             await _context.SaveChangesAsync();
 
-            // Return the saved state (server-set fields and line ids included) to the caller.
             entity.Number = existing.Number;
             entity.Status = existing.Status;
             entity.ReceivedAt = existing.ReceivedAt;
@@ -132,7 +114,6 @@ namespace A1Commerce.BusinessLayer.Implementation
             await FillNamesAsync(entity.Lines, productNames);
         }
 
-        /// <summary>Deletes a Draft and its lines. 409 when the receipt is posted.</summary>
         public override async Task DeleteAsync(StockReceipt entity)
         {
             var existing = await FindDraftAsync(entity.id);
@@ -143,7 +124,6 @@ namespace A1Commerce.BusinessLayer.Implementation
 
         public async Task<StockReceipt> PostAsync(int id)
         {
-            // Only reached through admin-only endpoints, so someone is always signed in.
             var userId = _currentUser.Id!.Value;
 
             for (var attempt = 1; ; attempt++)
@@ -155,7 +135,6 @@ namespace A1Commerce.BusinessLayer.Implementation
                 }
                 catch (Exception ex) when (attempt < MaxPostAttempts && IsRetryable(ex))
                 {
-                    // Another writer changed one of the same balances: everything was rolled back, start over.
                     _context.ChangeTracker.Clear();
                 }
             }
@@ -187,26 +166,15 @@ namespace A1Commerce.BusinessLayer.Implementation
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
-            // Claim the receipt the same way posting does, so a double click reverses stock once.
-            var claimed = await _dbSet
-                .Where(r => r.id == id && r.Status == ReceiptStatus.Posted)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(r => r.Status, ReceiptStatus.Draft)
-                    .SetProperty(r => r.intConcurrencyId, r => (int?)((r.intConcurrencyId ?? 0) + 1)));
-
-            if (claimed == 0)
-            {
-                var exists = await _dbSet.AnyAsync(r => r.id == id);
-                throw exists
-                    ? new ConflictException("Only a posted receipt can be unposted.").WithKey("receipts.not_posted")
-                    : NotFoundException.ForEntity(nameof(StockReceipt));
-            }
-
             var receipt = await _dbSet
                 .Include(r => r.Lines)
                 .Include(r => r.Vendor)
-                .FirstAsync(r => r.id == id);
+                .FirstOrDefaultAsync(r => r.id == id) ?? throw NotFoundException.ForEntity(nameof(StockReceipt));
 
+            if (receipt.Status != ReceiptStatus.Posted)
+                throw new ConflictException("Only a posted receipt can be unposted.").WithKey("receipts.not_posted");
+
+            receipt.Status = ReceiptStatus.Draft;
             receipt.PostedAt = null;
             receipt.PostedByUserId = null;
 
@@ -215,7 +183,6 @@ namespace A1Commerce.BusinessLayer.Implementation
 
             foreach (var line in receipt.Lines.OrderBy(l => l.ProductId).ThenBy(l => l.ProductAttributeId).ThenBy(l => l.ProductAttributeValueId))
             {
-                // Leaving the method here rolls everything back (the transaction is never committed).
                 if (!stocks.TryGetValue((line.ProductId, line.ProductAttributeId, line.ProductAttributeValueId), out var stock)
                     || !StockMath.TryReverseReceipt(stock, line.QtyReceived, line.QtyDamaged, line.UnitCost))
                     throw new ConflictException("These units are no longer in stock, so the receipt cannot be unposted.").WithKey("receipts.cannot_unpost");
@@ -244,22 +211,18 @@ namespace A1Commerce.BusinessLayer.Implementation
         {
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
-            // Claim the receipt. Only one request can turn a Draft into Posted, so a double click or a second tab
-            // changes stock once; the row stays locked until this transaction ends.
-            var claimed = await _dbSet
-                .Where(r => r.id == id && r.Status == ReceiptStatus.Draft && r.Lines.Any())
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(r => r.Status, ReceiptStatus.Posted)
-                    .SetProperty(r => r.intConcurrencyId, r => (int?)((r.intConcurrencyId ?? 0) + 1)));
-
-            if (claimed == 0)
-                throw await NotPostableAsync(id);
-
             var receipt = await _dbSet
                 .Include(r => r.Lines)
                 .Include(r => r.Vendor)
-                .FirstAsync(r => r.id == id);
+                .FirstOrDefaultAsync(r => r.id == id) ?? throw NotFoundException.ForEntity(nameof(StockReceipt));
 
+            if (receipt.Status != ReceiptStatus.Draft)
+                throw new ConflictException("The receipt has already been posted.").WithKey("receipts.already_posted");
+
+            if (receipt.Lines.Count == 0)
+                throw new BusinessRuleException("A receipt needs at least one line to be posted.").WithKey("receipts.empty");
+
+            receipt.Status = ReceiptStatus.Posted;
             receipt.PostedAt = DateTime.UtcNow;
             receipt.PostedByUserId = userId;
 
@@ -296,41 +259,13 @@ namespace A1Commerce.BusinessLayer.Implementation
                 });
             }
 
-            // One save: balances, movements, the receipt's Posted* fields and their audit rows, in this transaction.
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
         }
 
-        /// <summary>
-        /// Loads the balances of these products, locked until the transaction ends. Concurrent posts touching the same
-        /// product wait for each other instead of failing on the concurrency token; HOLDLOCK also locks a missing row's
-        /// key, so two posts can't both create a product's first balance row. One query, in ProductId order.
-        /// </summary>
         private Task<Dictionary<(int ProductId, int? ProductAttributeId, int? ProductAttributeValueId), ProductStock>> LockStocksAsync(IEnumerable<int> productIds) =>
             StockLocks.LoadAsync(_context, productIds);
 
-        /// <summary>Why a receipt could not be claimed for posting.</summary>
-        private async Task<AppException> NotPostableAsync(int id)
-        {
-            var state = await _dbSet
-                .Where(r => r.id == id)
-                .Select(r => new { r.Status, HasLines = r.Lines.Any() })
-                .FirstOrDefaultAsync();
-
-            if (state == null)
-                return NotFoundException.ForEntity(nameof(StockReceipt));
-
-            if (state.Status != ReceiptStatus.Draft)
-                return new ConflictException("The receipt has already been posted.").WithKey("receipts.already_posted");
-
-            return new BusinessRuleException("A receipt needs at least one line to be posted.").WithKey("receipts.empty");
-        }
-
-        /// <summary>
-        /// Loads a receipt (tracked, with its lines) that is still a Draft, or throws 404 / 409.
-        /// A post landing between this read and the save is caught by the concurrency token: posting bumps
-        /// intConcurrencyId, so the save's UPDATE / DELETE of the receipt row matches nothing (409).
-        /// </summary>
         private async Task<StockReceipt> FindDraftAsync(int id)
         {
             var receipt = await _dbSet
@@ -344,10 +279,6 @@ namespace A1Commerce.BusinessLayer.Implementation
             return receipt;
         }
 
-        /// <summary>
-        /// The vendor must exist and be active (keeping the vendor a draft already had is allowed even if it was
-        /// deactivated since), and every product must exist. 422 otherwise. Returns the products' names by id.
-        /// </summary>
         private async Task<Dictionary<int, string>> EnsureReferencesExistAsync(StockReceipt receipt, int? currentVendorId)
         {
             var errors = new Dictionary<string, string[]>();
@@ -383,7 +314,6 @@ namespace A1Commerce.BusinessLayer.Implementation
             return names;
         }
 
-        /// <summary>PUT semantics for lines: a line not sent is removed. Lines are matched by product and variant (unique per receipt).</summary>
         private void SyncLines(List<StockReceiptItem> incoming, StockReceipt receipt)
         {
             var kept = new List<StockReceiptItem>();
@@ -412,10 +342,8 @@ namespace A1Commerce.BusinessLayer.Implementation
             }
         }
 
-        /// <summary>"RCV-000123" from the ReceiptNumbers sequence (gaps are possible, duplicates are not).</summary>
         private async Task<string> NextNumberAsync()
         {
-            // Not composed into a larger query: SQL Server does not allow NEXT VALUE FOR in a subquery.
             var values = await _context.Database
                 .SqlQueryRaw<long>($"SELECT NEXT VALUE FOR [{I25DbContext.ReceiptNumberSequence}] AS [Value]")
                 .ToListAsync();
@@ -444,15 +372,9 @@ namespace A1Commerce.BusinessLayer.Implementation
             }
         }
 
-        /// <summary>
-        /// A line names its variant by the product's options in order: ProductAttributeId = a value of the first option
-        /// (Red), ProductAttributeValueId = a value of the second (SM). A product with one option has no second value;
-        /// a product with no options has neither. Returns the problems, or null when all lines are fine.
-        /// </summary>
         private Task<string[]?> VariantErrorsAsync(IEnumerable<StockReceiptItem> lines) =>
             VariantRules.ErrorsAsync(_context, lines.Select(l => (l.ProductId, l.ProductAttributeId, l.ProductAttributeValueId)));
 
-        /// <summary>Today in the server's time zone (the date the person receiving the goods sees).</summary>
         private static DateOnly Today() => DateOnly.FromDateTime(DateTime.Now);
 
         private static bool IsRetryable(Exception ex) => ex switch

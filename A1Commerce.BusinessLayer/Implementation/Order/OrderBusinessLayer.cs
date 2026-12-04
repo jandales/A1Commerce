@@ -77,22 +77,19 @@ namespace A1Commerce.BusinessLayer.Implementation
             if (!(await _settings.GetAsync()).IsPaymentEnabled(request.Method))
                 throw PaymentMethodOff(nameof(MarkOrderPaidRequest.Method));
 
-            var claimed = await _context.OrderPayments
-                .Where(p => p.OrderId == id && p.Status == PaymentStatus.Awaiting && p.Order!.Status != OrderStatus.Cancelled)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(p => p.Status, PaymentStatus.Paid)
-                    .SetProperty(p => p.Method, request.Method)
-                    .SetProperty(p => p.Reference, reference)
-                    .SetProperty(p => p.PaidAt, (DateTime?)now)
-                    .SetProperty(p => p.RecordedByUserId, (int?)userId)
-                    .SetProperty(p => p.intConcurrencyId, p => (int?)((p.intConcurrencyId ?? 0) + 1)));
+            var payment = await _context.OrderPayments.Include(p => p.Order).FirstOrDefaultAsync(p => p.OrderId == id)
+                ?? throw NotFoundException.ForEntity(nameof(Order));
 
-            if (claimed == 0)
-            {
-                throw await _dbSet.AnyAsync(o => o.id == id)
-                    ? new ConflictException("This order is not waiting for payment.").WithKey("orders.not_awaiting_payment")
-                    : NotFoundException.ForEntity(nameof(Order));
-            }
+            if (payment.Status != PaymentStatus.Awaiting || payment.Order!.Status == OrderStatus.Cancelled)
+                throw new ConflictException("This order is not waiting for payment.").WithKey("orders.not_awaiting_payment");
+
+            payment.Status = PaymentStatus.Paid;
+            payment.Method = request.Method;
+            payment.Reference = reference;
+            payment.PaidAt = now;
+            payment.RecordedByUserId = userId;
+
+            await _context.SaveChangesAsync();
 
             return (await GetByIdAsync(id))!;
         }
@@ -105,15 +102,15 @@ namespace A1Commerce.BusinessLayer.Implementation
             if (courierId is int cid && !await _context.Couriers.AnyAsync(c => c.id == cid && c.IsActive))
                 throw new BusinessRuleException("The courier does not exist or is inactive.", new Dictionary<string, string[]> { [nameof(ShipOrderRequest.CourierId)] = new[] { "The courier does not exist or is inactive." } }).WithKey("orders.invalid_references");
 
-            await MoveAsync(id, OrderStatus.Confirmed, OrderStatus.Shipped, "orders.not_confirmed", "Only a confirmed order can be shipped.");
-
-            // Keeps the courier chosen when the order was created if none is given now.
-            if (courierId is int chosen)
-                await _dbSet.Where(o => o.id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.CourierId, (int?)chosen));
-
             var tracking = string.IsNullOrWhiteSpace(trackingNumber) ? null : trackingNumber.Trim();
-            if (tracking != null)
-                await _dbSet.Where(o => o.id == id).ExecuteUpdateAsync(s => s.SetProperty(o => o.TrackingNumber, tracking));
+
+            await MoveAsync(id, OrderStatus.Confirmed, OrderStatus.Shipped, "orders.not_confirmed", "Only a confirmed order can be shipped.", o =>
+            {
+                if (courierId is int chosen)
+                    o.CourierId = chosen;
+                if (tracking != null)
+                    o.TrackingNumber = tracking;
+            });
 
             return (await GetByIdAsync(id))!;
         }
@@ -137,20 +134,17 @@ namespace A1Commerce.BusinessLayer.Implementation
             return (await GetByIdAsync(id))!;
         }
 
-        private async Task MoveAsync(int id, OrderStatus from, OrderStatus to, string key, string message)
+        private async Task MoveAsync(int id, OrderStatus from, OrderStatus to, string key, string message, Action<Order>? apply = null)
         {
-            var claimed = await _dbSet
-                .Where(o => o.id == id && o.Status == from)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(o => o.Status, to)
-                    .SetProperty(o => o.intConcurrencyId, o => (int?)((o.intConcurrencyId ?? 0) + 1)));
+            var order = await _dbSet.FirstOrDefaultAsync(o => o.id == id) ?? throw NotFoundException.ForEntity(nameof(Order));
 
-            if (claimed == 0)
-            {
-                throw await _dbSet.AnyAsync(o => o.id == id)
-                    ? new ConflictException(message).WithKey(key)
-                    : NotFoundException.ForEntity(nameof(Order));
-            }
+            if (order.Status != from)
+                throw new ConflictException(message).WithKey(key);
+
+            order.Status = to;
+            apply?.Invoke(order);
+
+            await _context.SaveChangesAsync();
         }
 
         private async Task<int> SaveOrder(OrderPlan plan, ManualOrderRequest request, int userId)
@@ -238,22 +232,15 @@ namespace A1Commerce.BusinessLayer.Implementation
 
             var now = DateTime.UtcNow;
 
-            var claimed = await _dbSet
-                .Where(o => o.id == id && o.Status == OrderStatus.Confirmed)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(o => o.Status, OrderStatus.Cancelled)
-                    .SetProperty(o => o.CancelledAt, (DateTime?)now)
-                    .SetProperty(o => o.CancelledByUserId, (int?)userId)
-                    .SetProperty(o => o.intConcurrencyId, o => (int?)((o.intConcurrencyId ?? 0) + 1)));
+            var order = await _dbSet.Include(o => o.Lines).FirstOrDefaultAsync(o => o.id == id) ?? throw NotFoundException.ForEntity(nameof(Order));
 
-            if (claimed == 0)
-            {
-                throw await _dbSet.AnyAsync(o => o.id == id)
-                    ? new ConflictException("Only a confirmed order can be cancelled.").WithKey("orders.not_cancellable")
-                    : NotFoundException.ForEntity(nameof(Order));
-            }
+            if (order.Status != OrderStatus.Confirmed)
+                throw new ConflictException("Only a confirmed order can be cancelled.").WithKey("orders.not_cancellable");
 
-            var order = await _dbSet.Include(o => o.Lines).FirstAsync(o => o.id == id);
+            order.Status = OrderStatus.Cancelled;
+            order.CancelledAt = now;
+            order.CancelledByUserId = userId;
+
             var cancelNote = Clean(request.Note);
 
             if (cancelNote != null)

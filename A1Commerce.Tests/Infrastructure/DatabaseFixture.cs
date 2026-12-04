@@ -145,4 +145,5 @@ namespace A1Commerce.Tests.Infrastructure
         public IReadOnlyCollection<string> Roles => new[] { Core.Auth.Roles.Admin };
         public bool IsInRole(string role) => role == Core.Auth.Roles.Admin;
     }
+
 }
