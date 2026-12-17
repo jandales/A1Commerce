@@ -44,6 +44,7 @@ try
     builder.Services.AddScoped<IAuditLogBusinessLayer, AuditLogBusinessLayerLayer>();
     builder.Services.AddScoped<IBusinessLayer<StockMovement>, StockMovementBusinessLayer>();
     builder.Services.AddScoped<ICategoryBusinessLayer, CategoryBusinessLayer>();
+    builder.Services.AddScoped<A1Commerce.BusinessLayer.Implementation.Store.CategoryBusinessLayer>();
     builder.Services.AddScoped<IAttributeBusinessLayer, AttributeBusinessLayer>();
     builder.Services.AddScoped<IProductBusinessLayer, ProductBusinessLayer>();
     builder.Services.AddScoped<IVendorBusinessLayer, VendorBusinessLayer>();
