@@ -24,6 +24,7 @@ using A1Commerce.Web.Logging;
 using A1Commerce.Web.RateLimiting;
 using Serilog;
 using A1Commerce.Web.Security;
+using A1Commerce.Web.Seeding;
 
 // Logs written before the host exists (configuration errors, a missing JWT key) still come out as structured events.
 Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
@@ -146,7 +147,22 @@ try
     // Rate limiting (too many requests -> 429) and trusted proxy headers. See "RateLimiting" and "ForwardedHeaders" in appsettings.
     builder.Services.AddI25RateLimiting(builder.Configuration);
 
+    builder.Services.AddScoped<DemoCatalogSeeder>();
+
     var app = builder.Build();
+
+    if (args.Contains(DemoCatalogSeeder.CommandLineSwitch))
+    {
+        if (!app.Environment.IsDevelopment())
+        {
+            Log.Error("{Switch} only runs in the Development environment.", DemoCatalogSeeder.CommandLineSwitch);
+            return 1;
+        }
+
+        using var scope = app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<DemoCatalogSeeder>().RunAsync();
+        return 0;
+    }
 
     // Before everything else, so the HTTPS redirect, logs and rate limits see the real client address (only when behind a listed proxy).
     app.UseI25ForwardedHeaders();
