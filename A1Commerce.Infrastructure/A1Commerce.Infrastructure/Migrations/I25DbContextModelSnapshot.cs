@@ -207,6 +207,52 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.ToTable("Categories", (string)null);
                 });
 
+            modelBuilder.Entity("A1Commerce.Core.Entities.Courier", b =>
+                {
+                    b.Property<int>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("id"));
+
+                    b.Property<DateTime?>("CreateAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TrackingLink")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("intConcurrencyId")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Couriers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Couriers_Position", "[Position] >= 0");
+                        });
+                });
+
             modelBuilder.Entity("A1Commerce.Core.Entities.Customer", b =>
                 {
                     b.Property<int>("id")
@@ -521,6 +567,9 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.Property<int>("Channel")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CourierId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("CreateAt")
                         .HasColumnType("datetime2");
 
@@ -569,6 +618,10 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.Property<decimal>("Subtotal")
                         .HasColumnType("decimal(12,2)");
 
+                    b.Property<string>("TrackingNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int?>("intConcurrencyId")
                         .IsConcurrencyToken()
                         .HasColumnType("int");
@@ -578,6 +631,8 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.HasIndex("CancelledByUserId");
 
                     b.HasIndex("Channel");
+
+                    b.HasIndex("CourierId");
 
                     b.HasIndex("CreatedByUserId");
 
@@ -1761,6 +1816,11 @@ namespace A1Commerce.Infrastructure.Migrations
                         .HasForeignKey("CancelledByUserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("A1Commerce.Core.Entities.Courier", "Courier")
+                        .WithMany()
+                        .HasForeignKey("CourierId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("A1Commerce.Core.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
@@ -1776,6 +1836,8 @@ namespace A1Commerce.Infrastructure.Migrations
                         .HasForeignKey("ShippingMethodId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Courier");
 
                     b.Navigation("Customer");
 

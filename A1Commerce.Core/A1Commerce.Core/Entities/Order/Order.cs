@@ -39,6 +39,12 @@ namespace A1Commerce.Core.Entities
 
         public int? CancelledByUserId { get; set; }
 
+        public int? CourierId { get; set; }
+
+        public string? TrackingNumber { get; set; }
+
+        public Courier? Courier { get; set; }
+
         public List<OrderItem> Lines { get; set; } = new();
 
         public OrderAddress? Address { get; set; }

@@ -5,6 +5,7 @@ using A1Commerce.Core.Entities;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace A1Commerce.Web.Controllers
 {
@@ -47,9 +48,11 @@ namespace A1Commerce.Web.Controllers
         }
 
         [HttpPost("{id}/ship")]
-        public async Task<IActionResult> Ship(int id)
+        public async Task<IActionResult> Ship(int id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ShipOrderRequest? request)
         {
-            var order = await _orders.ShipAsync(id);
+            request ??= new ShipOrderRequest();
+            await Validate(request);
+            var order = await _orders.ShipAsync(id, request);
             await EvictResponseCacheAsync();
 
             return OkResponse(order, Translate("orders.shipped"));

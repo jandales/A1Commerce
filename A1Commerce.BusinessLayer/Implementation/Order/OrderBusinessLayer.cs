@@ -42,6 +42,7 @@ namespace A1Commerce.BusinessLayer.Implementation
                 .Include(o => o.Lines.OrderBy(l => l.id))
                 .Include(o => o.Address)
                 .Include(o => o.Payment)
+                .Include(o => o.Courier)
                 .FirstOrDefaultAsync(o => o.id == id);
 
             if (order == null)
@@ -96,9 +97,33 @@ namespace A1Commerce.BusinessLayer.Implementation
             return (await GetByIdAsync(id))!;
         }
 
-        public async Task<Order> ShipAsync(int id)
+        public async Task<Order> ShipAsync(int id, ShipOrderRequest? request = null)
         {
-            await MoveAsync(id, OrderStatus.Confirmed, OrderStatus.Shipped, "orders.not_confirmed", "Only a confirmed order can be shipped.");
+            var courierId = request?.CourierId;
+            var tracking = Clean(request?.TrackingNumber);
+
+            if (courierId is int cid && !await _context.Couriers.AnyAsync(c => c.id == cid && c.IsActive))
+            {
+                throw new BusinessRuleException("The courier does not exist or is inactive.",
+                        new Dictionary<string, string[]> { [nameof(ShipOrderRequest.CourierId)] = new[] { "The courier does not exist or is inactive." } })
+                    .WithKey("orders.courier_unusable");
+            }
+
+            var claimed = await _dbSet
+                .Where(o => o.id == id && o.Status == OrderStatus.Confirmed)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(o => o.Status, OrderStatus.Shipped)
+                    .SetProperty(o => o.CourierId, courierId)
+                    .SetProperty(o => o.TrackingNumber, tracking)
+                    .SetProperty(o => o.intConcurrencyId, o => (int?)((o.intConcurrencyId ?? 0) + 1)));
+
+            if (claimed == 0)
+            {
+                throw await _dbSet.AnyAsync(o => o.id == id)
+                    ? new ConflictException("Only a confirmed order can be shipped.").WithKey("orders.not_confirmed")
+                    : NotFoundException.ForEntity(nameof(Order));
+            }
+
             return (await GetByIdAsync(id))!;
         }
 

@@ -267,6 +267,45 @@ namespace A1Commerce.Tests.Orders
         }
 
         [Fact]
+        public async Task Shipping_records_the_courier_and_tracking_number_and_the_courier_cannot_then_be_deleted()
+        {
+            var product = await StockedProductAsync(5);
+            var method = await ShippingAsync();
+            Courier courier, inactive;
+
+            await using (var setup = _db.CreateContext())
+            {
+                courier = new Courier { Name = $"Courier {Guid.NewGuid():N}", TrackingLink = "https://track.example.com/" };
+                inactive = new Courier { Name = $"Courier {Guid.NewGuid():N}", IsActive = false };
+                setup.Couriers.AddRange(courier, inactive);
+                await setup.SaveChangesAsync();
+            }
+
+            var layer = NewLayer(out var context);
+            var order = await layer.CreateManualAsync(Request(method.id, (product.id, 1)));
+
+            await Assert.ThrowsAsync<BusinessRuleException>(() => layer.ShipAsync(order.id, new ShipOrderRequest { CourierId = inactive.id }));
+            Assert.Equal(OrderStatus.Confirmed, (await layer.GetByIdAsync(order.id))!.Status);
+
+            var shipped = await layer.ShipAsync(order.id, new ShipOrderRequest { CourierId = courier.id, TrackingNumber = "  TRK-123 " });
+
+            Assert.Equal(OrderStatus.Shipped, shipped.Status);
+            Assert.Equal(courier.id, shipped.CourierId);
+            Assert.Equal(courier.Name, shipped.Courier?.Name);
+            Assert.Equal("TRK-123", shipped.TrackingNumber);
+
+            var couriers = new CourierBusinessLayer(new BaseRepository(_db.CreateContext()));
+            var stored = (await couriers.GetByIdAsync(courier.id))!;
+            await Assert.ThrowsAsync<ConflictException>(() => couriers.DeleteAsync(stored));
+
+            var unused = (await couriers.GetByIdAsync(inactive.id))!;
+            await couriers.DeleteAsync(unused);
+            Assert.Null(await couriers.GetByIdAsync(inactive.id));
+
+            await context.DisposeAsync();
+        }
+
+        [Fact]
         public async Task Orders_cannot_be_added_changed_or_deleted_through_the_generic_actions()
         {
             var layer = NewLayer(out var context);

@@ -11,5 +11,7 @@
   "not_shipped": "Only a shipped order can be delivered.",
   "invalid_references": "The order refers to records that do not exist or cannot be used.",
   "manual_only": "Orders are created with POST /api/Order/manual and changed with the order actions.",
-  "payment_method_off": "This payment method is turned off in Settings."
+  "payment_method_off": "This payment method is turned off in Settings.",
+  "courier_unusable": "The courier does not exist or is inactive.",
+  "courier_in_use": "This courier is on one or more orders and cannot be deleted. Turn it off instead."
 }
