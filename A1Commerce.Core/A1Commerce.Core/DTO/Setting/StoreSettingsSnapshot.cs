@@ -33,6 +33,7 @@ namespace A1Commerce.Core.DTO
             PaymentMethod.Cash => CashEnabled,
             PaymentMethod.BankTransfer => BankTransferEnabled,
             PaymentMethod.GCash => GCashEnabled,
+            PaymentMethod.PayPal => false,
             PaymentMethod.Maya => MayaEnabled,
             _ => OtherEnabled
         };

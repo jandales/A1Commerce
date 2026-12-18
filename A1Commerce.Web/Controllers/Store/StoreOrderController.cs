@@ -1,0 +1,60 @@
+using A1Commerce.BusinessLayer.Implementation;
+using A1Commerce.BusinessLayer.Implementation.Store;
+using A1Commerce.Core.DTO;
+using A1Commerce.Core.Exceptions;
+using A1Commerce.Core.Localization;
+using A1Commerce.Web.Customers;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+
+namespace A1Commerce.Web.Controllers.Store
+{
+    [ApiController]
+    [Route("api/store/orders")]
+    [Route("api/v{version:apiVersion}/store/orders")]
+    [AllowAnonymous]
+    public class StoreOrderController : ControllerBase
+    {
+        private readonly StoreCustomerOrderService _orders;
+        private readonly ICustomerBusinessLayer _customers;
+        private readonly CustomerOptions _customerOptions;
+        private readonly ITranslator _translator;
+
+        public StoreOrderController(
+            StoreCustomerOrderService orders,
+            ICustomerBusinessLayer customers,
+            IOptions<CustomerOptions> customerOptions,
+            ITranslator translator)
+        {
+            _orders = orders;
+            _customers = customers;
+            _customerOptions = customerOptions.Value;
+            _translator = translator;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Mine(CancellationToken cancellationToken)
+        {
+            var customerId = await CurrentCustomerIdAsync();
+            var orders = await _orders.ListAsync(customerId, cancellationToken);
+            return Ok(ApiResponse<object>.SuccessResult(orders, _translator.Get("messages.retrieved_many")));
+        }
+
+        private async Task<int> CurrentCustomerIdAsync()
+        {
+            var result = await HttpContext.AuthenticateAsync(CustomerAuth.Scheme);
+
+            if (!int.TryParse(result.Principal?.FindFirst("sub")?.Value, out var id))
+                throw new UnauthorizedException();
+
+            var profile = await _customers.GetMeAsync(id);
+
+            if (_customerOptions.RequireEmailVerification && !profile.EmailVerified)
+                throw new ForbiddenException("Verify your email address first. Check your inbox for the link.").WithKey("customers.email_not_verified");
+
+            return id;
+        }
+    }
+}

@@ -1,4 +1,5 @@
 using A1Commerce.Core.Entities;
+using A1Commerce.Core.Enums;
 using A1Commerce.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using CatalogAttribute = A1Commerce.Core.Entities.Attribute;
@@ -216,6 +217,79 @@ namespace A1Commerce.Web.Seeding
             _logger.LogInformation(
                 "Demo catalog seeded: {Categories} categories and {Products} products added ({Skipped} products already existed).",
                 categoriesAdded, productsAdded, Products.Length - productsAdded);
+
+            await SeedStockAsync(cancellationToken);
+        }
+
+        private async Task SeedStockAsync(CancellationToken cancellationToken)
+        {
+            var products = await _db.Products
+                .AsNoTracking()
+                .Where(p => !_db.ProductStocks.Any(s => s.ProductId == p.id))
+                .Select(p => new { p.id, p.Name, Price = p.SalePrice ?? p.RegularPrice })
+                .ToListAsync(cancellationToken);
+
+            var productIds = products.Select(p => p.id).ToList();
+            var options = await _db.ProductAttributes
+                .AsNoTracking()
+                .Where(a => productIds.Contains(a.ProductId) && a.Values.Any())
+                .Select(a => new { a.ProductId, a.DisplayOrder, a.id, ValueIds = a.Values.OrderBy(v => v.DisplayOrder).ThenBy(v => v.id).Select(v => v.id).ToList() })
+                .ToListAsync(cancellationToken);
+
+            var rows = 0;
+            var units = 0;
+
+            foreach (var product in products)
+            {
+                var own = options.Where(o => o.ProductId == product.id).OrderBy(o => o.DisplayOrder).ThenBy(o => o.id).ToList();
+
+                if (own.Count > 2)
+                {
+                    _logger.LogWarning("Skipped stock for {Product}: it has more than two options.", product.Name);
+                    continue;
+                }
+
+                var firsts = own.Count > 0 ? own[0].ValueIds.Select(v => (int?)v).ToList() : new List<int?> { null };
+                var seconds = own.Count > 1 ? own[1].ValueIds.Select(v => (int?)v).ToList() : new List<int?> { null };
+                var cost = Math.Round(product.Price * 0.45m, 2, MidpointRounding.AwayFromZero);
+                var index = 0;
+
+                foreach (var first in firsts)
+                {
+                    foreach (var second in seconds)
+                    {
+                        var qty = 5 + (product.id * 7 + index++ * 3) % 16;
+
+                        _db.ProductStocks.Add(new ProductStock
+                        {
+                            ProductId = product.id,
+                            ProductAttributeId = first,
+                            ProductAttributeValueId = second,
+                            QtyAvailable = qty,
+                            Cost = cost
+                        });
+
+                        _db.StockMovements.Add(new StockMovement
+                        {
+                            ProductId = product.id,
+                            ProductAttributeId = first,
+                            ProductAttributeValueId = second,
+                            Reason = StockMovementReason.Received,
+                            AvailableChange = qty,
+                            AvailableAfter = qty,
+                            DamagedAfter = 0,
+                            Note = "Opening stock (demo seed)"
+                        });
+
+                        rows++;
+                        units += qty;
+                    }
+                }
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+
+            _logger.LogInformation("Demo stock seeded: {Rows} variants with {Units} units for {Products} products.", rows, units, products.Count);
         }
 
         private static ProductAttribute Option(int attributeId, int displayOrder, IEnumerable<string> values) => new()

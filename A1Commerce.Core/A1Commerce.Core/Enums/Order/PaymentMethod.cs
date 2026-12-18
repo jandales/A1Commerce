@@ -7,6 +7,7 @@ namespace A1Commerce.Core.Enums
         BankTransfer = 2,
         GCash = 3,
         Maya = 4,
-        Other = 5
+        Other = 5,
+        PayPal = 6
     }
 }

@@ -34,7 +34,7 @@ namespace A1Commerce.BusinessLayer.Implementation
             return taken;
         }
 
-        public void RecordSold(Order order, int userId, IEnumerable<StockTaken> taken)
+        public void RecordSold(Order order, int? userId, IEnumerable<StockTaken> taken)
         {
             foreach (var (line, stock) in taken)
             {
@@ -54,7 +54,7 @@ namespace A1Commerce.BusinessLayer.Implementation
             }
         }
 
-        public async Task RestockAsync(Order order, string? cancelNote, int userId)
+        public async Task RestockAsync(Order order, string? cancelNote, int? userId)
         {
             var stocks = await StockLocks.LoadAsync(_context, order.Lines.Select(l => l.ProductId));
             var note = cancelNote == null ? "Cancelled " + order.Number : "Cancelled " + order.Number + ": " + cancelNote;

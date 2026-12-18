@@ -43,7 +43,7 @@ namespace A1Commerce.Core.Entities
         public string? Note { get; set; }
 
         /// <summary>Who caused the movement.</summary>
-        public int UserId { get; set; }
+        public int? UserId { get; set; }
 
         [JsonIgnore]
         public Product? Product { get; set; }

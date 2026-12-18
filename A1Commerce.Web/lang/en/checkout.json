@@ -1,0 +1,14 @@
+{
+  "started": "PayPal checkout started.",
+  "paid": "Payment received. Thank you for your order!",
+  "processing": "PayPal is still processing your payment. We will confirm your order shortly.",
+  "cancelled": "Checkout cancelled. Nothing was charged.",
+  "paypal_unavailable": "PayPal checkout is not available yet.",
+  "paypal_failed": "PayPal could not start the payment. Please try again.",
+  "paypal_declined": "PayPal declined the payment. Nothing was charged; please try again or use another card or account.",
+  "order_cancelled": "This order was cancelled. Nothing was charged; please check out again.",
+  "amount_mismatch": "The payment did not match your order, so it was refunded. Please check out again.",
+  "cancelled_refunded": "This order was cancelled before the payment arrived, so the payment was refunded. Please check out again.",
+  "cod_placed": "Order placed. You will pay in cash when it arrives.",
+  "cod_unavailable": "Cash on delivery is not available."
+}

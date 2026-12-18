@@ -31,7 +31,7 @@ namespace A1Commerce.Core.Entities
 
         public string? Note { get; set; }
 
-        public int CreatedByUserId { get; set; }
+        public int? CreatedByUserId { get; set; }
 
         public string? CreatedByName { get; set; }
 

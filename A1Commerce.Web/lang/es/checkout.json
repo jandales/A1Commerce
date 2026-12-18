@@ -1,0 +1,14 @@
+{
+  "started": "Pago con PayPal iniciado.",
+  "paid": "Pago recibido. ¡Gracias por tu pedido!",
+  "processing": "PayPal todavía está procesando tu pago. Confirmaremos tu pedido en breve.",
+  "cancelled": "Pago cancelado. No se realizó ningún cargo.",
+  "paypal_unavailable": "El pago con PayPal aún no está disponible.",
+  "paypal_failed": "PayPal no pudo iniciar el pago. Inténtalo de nuevo.",
+  "paypal_declined": "PayPal rechazó el pago. No se realizó ningún cargo; inténtalo de nuevo o usa otra tarjeta o cuenta.",
+  "order_cancelled": "Este pedido fue cancelado. No se realizó ningún cargo; vuelve a hacer el pedido.",
+  "amount_mismatch": "El pago no coincidía con tu pedido, así que fue reembolsado. Vuelve a hacer el pedido.",
+  "cancelled_refunded": "Este pedido se canceló antes de que llegara el pago, así que el pago fue reembolsado. Vuelve a hacer el pedido.",
+  "cod_placed": "Pedido realizado. Pagarás en efectivo cuando llegue.",
+  "cod_unavailable": "El pago contra entrega no está disponible."
+}

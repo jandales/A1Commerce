@@ -524,7 +524,7 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.Property<DateTime?>("CreateAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("CreatedByUserId")
+                    b.Property<int?>("CreatedByUserId")
                         .HasColumnType("int");
 
                     b.Property<int?>("CustomerId")
@@ -1285,7 +1285,7 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.Property<int?>("StockReceiptId")
                         .HasColumnType("int");
 
-                    b.Property<int>("UserId")
+                    b.Property<int?>("UserId")
                         .HasColumnType("int");
 
                     b.Property<int?>("intConcurrencyId")
@@ -1764,8 +1764,7 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.HasOne("A1Commerce.Core.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("A1Commerce.Core.Entities.Customer", "Customer")
                         .WithMany()
@@ -1951,8 +1950,7 @@ namespace A1Commerce.Infrastructure.Migrations
                     b.HasOne("A1Commerce.Core.Entities.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Product");
 

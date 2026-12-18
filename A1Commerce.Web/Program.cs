@@ -25,6 +25,8 @@ using A1Commerce.Web.RateLimiting;
 using Serilog;
 using A1Commerce.Web.Security;
 using A1Commerce.Web.Seeding;
+using A1Commerce.BusinessLayer.Implementation.Payments;
+using A1Commerce.BusinessLayer.Implementation.Checkout;
 
 // Logs written before the host exists (configuration errors, a missing JWT key) still come out as structured events.
 Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateBootstrapLogger();
@@ -47,6 +49,7 @@ try
     builder.Services.AddScoped<ICategoryBusinessLayer, CategoryBusinessLayer>();
     builder.Services.AddScoped<A1Commerce.BusinessLayer.Implementation.Store.CategoryBusinessLayer>();
     builder.Services.AddScoped<A1Commerce.BusinessLayer.Implementation.Store.ProductBusinessLayer>();
+    builder.Services.AddScoped<A1Commerce.BusinessLayer.Implementation.Store.OrderBusinessLayer>();
     builder.Services.AddScoped<IAttributeBusinessLayer, AttributeBusinessLayer>();
     builder.Services.AddScoped<IProductBusinessLayer, ProductBusinessLayer>();
     builder.Services.AddScoped<IVendorBusinessLayer, VendorBusinessLayer>();
@@ -66,6 +69,12 @@ try
     builder.Services.AddScoped<ICustomerAccountService, CustomerAccountService>();
     builder.Services.AddScoped<IStockReceiptBusinessLayer, StockReceiptBusinessLayer>();
     builder.Services.AddScoped<IProductStockBusinessLayer, ProductStockBusinessLayer>();
+
+    builder.Services.Configure<PayPalOptions>(builder.Configuration.GetSection(PayPalOptions.SectionName));
+    builder.Services.AddHttpClient<IPayPalClient, PayPalClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
+    builder.Services.AddScoped<StoreCheckoutService>();
+    builder.Services.AddScoped<A1Commerce.BusinessLayer.Implementation.Store.StoreCustomerOrderService>();
+    builder.Services.AddRecurringJob<PayPalUnpaidOrderJob>();
 
 
     //Validators

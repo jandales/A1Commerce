@@ -6,8 +6,8 @@ namespace A1Commerce.BusinessLayer.Implementation
     {
         Task<List<StockTaken>> TakeAsync(IEnumerable<OrderPlanLine> lines);
 
-        void RecordSold(Order order, int userId, IEnumerable<StockTaken> taken);
+        void RecordSold(Order order, int? userId, IEnumerable<StockTaken> taken);
 
-        Task RestockAsync(Order order, string? cancelNote, int userId);
+        Task RestockAsync(Order order, string? cancelNote, int? userId);
     }
 }
