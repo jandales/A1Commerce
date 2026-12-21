@@ -126,10 +126,27 @@ namespace A1Commerce.BusinessLayer.Implementation
 
             return (await GetByIdAsync(id))!;
         }
-
+               
         public async Task<Order> DeliverAsync(int id)
         {
-            await MoveAsync(id, OrderStatus.Shipped, OrderStatus.Delivered, "orders.not_shipped", "Only a shipped order can be delivered.");
+            var userId = _currentUser.Id!.Value;
+            var now = DateTime.UtcNow;
+
+            await using (var transaction = await _context.Database.BeginTransactionAsync())
+            {
+                await MoveAsync(id, OrderStatus.Shipped, OrderStatus.Delivered, "orders.not_shipped", "Only a shipped order can be delivered.");
+
+                await _context.OrderPayments
+                    .Where(p => p.OrderId == id && p.Method == PaymentMethod.CashOnDelivery && p.Status == PaymentStatus.Pending)
+                    .ExecuteUpdateAsync(s => s
+                        .SetProperty(p => p.Status, PaymentStatus.Paid)
+                        .SetProperty(p => p.PaidAt, (DateTime?)now)
+                        .SetProperty(p => p.RecordedByUserId, (int?)userId)
+                        .SetProperty(p => p.intConcurrencyId, p => (int?)((p.intConcurrencyId ?? 0) + 1)));
+
+                await transaction.CommitAsync();
+            }
+
             return (await GetByIdAsync(id))!;
         }
 

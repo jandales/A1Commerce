@@ -261,8 +261,13 @@ namespace A1Commerce.Tests.Orders
             await Assert.ThrowsAsync<ConflictException>(() => layer.CancelAsync(second.id, new CancelOrderRequest()));
             await Assert.ThrowsAsync<ConflictException>(() => layer.ShipAsync(second.id));
 
+            Assert.Equal(PaymentStatus.Pending, (await layer.GetByIdAsync(second.id))!.Payment!.Status);
+
             var delivered = await layer.DeliverAsync(second.id);
             Assert.Equal(OrderStatus.Delivered, delivered.Status);
+            Assert.Equal(PaymentStatus.Paid, delivered.Payment!.Status);
+            Assert.NotNull(delivered.Payment.PaidAt);
+            Assert.Equal(_db.UserId, delivered.Payment.RecordedByUserId);
             await context.DisposeAsync();
         }
 
