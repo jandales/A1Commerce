@@ -59,6 +59,7 @@ namespace A1Commerce.Infrastructure
         public DbSet<StoreSetting> StoreSettings { get; set; } = null!;
         public DbSet<ShippingMethod> ShippingMethods { get; set; } = null!;
         public DbSet<Courier> Couriers { get; set; } = null!;
+        public DbSet<Review> Reviews { get; set; } = null!;
         public DbSet<Order> Orders { get; set; } = null!;
         public DbSet<OrderItem> OrderItems { get; set; } = null!;
         public DbSet<OrderAddress> OrderAddresses { get; set; } = null!;
@@ -103,6 +104,7 @@ namespace A1Commerce.Infrastructure
             modelBuilder.ApplyConfiguration(new StoreSettingMap());
             modelBuilder.ApplyConfiguration(new ShippingMethodMap());
             modelBuilder.ApplyConfiguration(new CourierMap());
+            modelBuilder.ApplyConfiguration(new ReviewMap());
             modelBuilder.ApplyConfiguration(new OrderMap());
             modelBuilder.ApplyConfiguration(new OrderItemMap());
             modelBuilder.ApplyConfiguration(new OrderAddressMap());
