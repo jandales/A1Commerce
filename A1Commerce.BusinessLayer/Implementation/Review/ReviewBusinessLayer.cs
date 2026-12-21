@@ -15,8 +15,9 @@ namespace A1Commerce.BusinessLayer.Implementation
         {
         }
 
-        protected override IQueryable<Review> ListQuery() =>
-            _dbSet.AsNoTracking().Select(r => new Review
+        protected override IQueryable<Review> ListQuery()
+        {
+            return _dbSet.AsNoTracking().Select(r => new Review
             {
                 id = r.id,
                 intConcurrencyId = r.intConcurrencyId,
@@ -31,14 +32,27 @@ namespace A1Commerce.BusinessLayer.Implementation
                 ProductName = r.Product!.Name,
                 CustomerName = r.Customer!.Name,
             });
+        }
 
-        public override async Task<IEnumerable<Review>> GetAllAsync() => await ListQuery().OrderByDescending(r => r.id).ToListAsync();
+        public override async Task<IEnumerable<Review>> GetAllAsync()
+        {
+            return await ListQuery().OrderByDescending(r => r.id).ToListAsync();
+        }
 
-        public override async Task<Review?> GetByIdAsync(int id) => await ListQuery().FirstOrDefaultAsync(r => r.id == id);
+        public override async Task<Review?> GetByIdAsync(int id)
+        {
+            return await ListQuery().FirstOrDefaultAsync(r => r.id == id);
+        }
 
-        public override Task AddAsync(Review entity) => throw new BusinessRuleException("Reviews are written by customers.");
+        public override Task AddAsync(Review entity)
+        {
+            throw new BusinessRuleException("Reviews are written by customers.");
+        }
 
-        public override Task UpdateSync(Review entity) => throw new BusinessRuleException("Reviews are written by customers.");
+        public override Task UpdateSync(Review entity)
+        {
+            throw new BusinessRuleException("Reviews are written by customers.");
+        }
 
         public async Task<Review> ToggleBlockAsync(int id)
         {
@@ -64,10 +78,10 @@ namespace A1Commerce.BusinessLayer.Implementation
             comment = (comment ?? string.Empty).Trim();
 
             if (rating < 1 || rating > 5)
-                throw Invalid(nameof(Review.Rating), "Please select a rating from 1 to 5.");
+                throw BusinessRuleException.ForField(nameof(Review.Rating), "Please select a rating from 1 to 5.");
 
             if (comment.Length == 0 || comment.Length > 1000)
-                throw Invalid(nameof(Review.Comment), "Write a review of up to 1,000 characters.");
+                throw BusinessRuleException.ForField(nameof(Review.Comment), "Write a review of up to 1,000 characters.");
 
             if (!await _context.Products.AnyAsync(p => p.id == productId && p.IsActive))
                 throw NotFoundException.ForEntity(nameof(Product));
@@ -160,8 +174,5 @@ namespace A1Commerce.BusinessLayer.Implementation
             _dbSet.Remove(review);
             await _context.SaveChangesAsync();
         }
-
-        private static BusinessRuleException Invalid(string field, string message) =>
-            new(message, new Dictionary<string, string[]> { [field] = new[] { message } });
     }
 }

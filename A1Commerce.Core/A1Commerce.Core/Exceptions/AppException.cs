@@ -77,15 +77,6 @@ namespace A1Commerce.Core.Exceptions
         }
     }
 
-    /// <summary>422 - the request is valid but breaks a business rule.</summary>
-    public class BusinessRuleException : AppException
-    {
-        public BusinessRuleException(
-            string message,
-            IDictionary<string, string[]>? errors = null)
-            : base(message, 422, errors) { }
-    }
-
     /// <summary>409 - the request conflicts with the current state of the data.</summary>
     public class ConflictException : AppException
     {

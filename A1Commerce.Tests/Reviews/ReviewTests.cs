@@ -13,7 +13,10 @@ namespace A1Commerce.Tests.Reviews
     {
         private readonly DatabaseFixture _db;
 
-        public ReviewTests(DatabaseFixture db) => _db = db;
+        public ReviewTests(DatabaseFixture db)
+        {
+            _db = db;
+        }
 
         private ReviewBusinessLayer NewReviews(out I25DbContext context)
         {

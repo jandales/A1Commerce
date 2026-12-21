@@ -17,7 +17,10 @@ namespace A1Commerce.Web.Controllers
         }
 
         [HttpPut("{id:int}/block")]
-        public async Task<IActionResult> Block(int id) => OkResponse(await _reviews.ToggleBlockAsync(id));
+        public async Task<IActionResult> Block(int id)
+        {
+            return OkResponse(await _reviews.ToggleBlockAsync(id));
+        }
 
         [HttpPost("delete-many")]
         public async Task<IActionResult> DeleteMany([FromBody] List<int> ids)
