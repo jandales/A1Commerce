@@ -1,0 +1,4 @@
+{
+  "limit_reached": "This coupon has reached its usage limit.",
+  "in_use": "This coupon has been used on orders, so it cannot be deleted. Turn it off instead."
+}

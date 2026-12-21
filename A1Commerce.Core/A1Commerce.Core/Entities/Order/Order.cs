@@ -40,6 +40,8 @@ namespace A1Commerce.Core.Entities
         public int? CancelledByUserId { get; set; }
 
         public int? CourierId { get; set; }
+        public int? CouponId { get; set; }
+        public string? CouponCode { get; set; }
 
         public string? TrackingNumber { get; set; }
 
