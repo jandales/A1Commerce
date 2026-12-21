@@ -18,6 +18,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
         decimal Subtotal,
         decimal ShippingCharge,
         decimal DiscountAmount,
+        string? CouponCode,
         decimal Total,
         string Currency,
         List<CustomerOrderLine> Lines);
@@ -62,6 +63,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
                 o.Subtotal,
                 o.ShippingCharge,
                 o.DiscountAmount,
+                o.CouponCode,
                 o.GrossTotal,
                 currency,
                 o.Lines

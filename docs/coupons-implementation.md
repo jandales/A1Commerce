@@ -2,7 +2,7 @@
 
 Status: **implemented** (migration `AddCoupons`, tests in `A1Commerce.Tests/Coupons`; admin screens in A1Commerce-admin). Modeled on the coupons in CodaStore (`app/Models/Coupon.php`, `CouponServices.php`, `FrontCouponServices.php`, `OrderBuilder.php`, `CancelOrder.php`), adapted to this repo's entities, per-variant products, `Customer` and manual orders.
 
-A coupon is a code that takes money off an order. Staff create coupons in the admin and enter a code when they create a manual order. The same entities and rules are built so the website cart can use them later.
+A coupon is a code that takes money off an order. Staff create coupons in the admin and enter a code when they create a manual order; shoppers enter a code at the website checkout. Both use the same rules (`CouponRules`).
 
 ## 1. Scope
 
@@ -16,7 +16,6 @@ In:
 
 Out (name them so nobody builds them by accident):
 
-- **Website cart and checkout.** The store repo applies coupons later through the same validation service.
 - **Fixed product discount** (CodaStore type 2: amount times the number of matching items). Dropped for v1; the two types below cover the deals in use. Can be added as a third `CouponType`.
 - **Several coupons on one order**, free shipping coupons, buy-one-get-one, auto-applied coupons.
 - **Per-customer coupon assignment** and emailing coupons.
@@ -109,6 +108,7 @@ Add `CouponId int?` (FK, restrict, index) and `CouponCode string?` (max 40, snap
 `CouponController : BaseController<Coupon>`, admin only, standard list, get, create, update, delete. Create and update also accept the product restriction lists.
 
 - `POST /api/Coupon/check` with `{ code, customerId?, lines[] }`: runs rules 1 to 6 against the lines and returns `{ valid, message, discount }`. No state is changed. Staff use it from the order form to preview the discount; the order create re-runs it inside its transaction and is the only thing that counts a use.
+- Website checkout: `POST /api/v1/store/checkout/coupon` with `{ code, lines[] }` (signed-in customer, lines as the checkout sends them) previews a code the same way. `couponCode` on `POST .../checkout/cod` and `.../checkout/paypal` applies it: `Store.OrderBusinessLayer` prices it in its plan, counts the use in the order's transaction, and `CancelUnpaidAsync` gives it back, so a shopper leaving PayPal, a declined payment and the unpaid-order job all release the use. A refused code is a 422 with the reason on `CouponCode`. The customer's order list returns `couponCode`.
 - `ManualOrderRequest` gets `CouponCode`. `OrderBusinessLayer.PlanAsync` validates it with the other references (a bad code is a 422 with a message on `CouponCode`), `SaveOrder` writes the coupon fields and the `CouponUsage` row, `CancelOrder` gives the use back.
 - Delete is blocked (409) when a `CouponUsage` exists; deactivate instead. This mirrors how CodaStore soft-deletes but keeps order history readable.
 

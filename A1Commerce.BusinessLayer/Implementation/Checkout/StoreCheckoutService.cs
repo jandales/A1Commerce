@@ -49,6 +49,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Checkout
                 Address = request.Address,
                 Lines = request.Lines,
                 ShippingMethodId = request.ShippingMethodId,
+                CouponCode = request.CouponCode,
                 PaymentMethod = PaymentMethod.PayPal
             });
 
@@ -88,10 +89,16 @@ namespace A1Commerce.BusinessLayer.Implementation.Checkout
                 Address = request.Address,
                 Lines = request.Lines,
                 ShippingMethodId = request.ShippingMethodId,
+                CouponCode = request.CouponCode,
                 PaymentMethod = PaymentMethod.CashOnDelivery
             });
 
             return Result(order, "pending", settings.CurrencyCode);
+        }
+
+        public async Task<CouponCheckResult> CheckCouponAsync(CustomerProfile customer, StoreCouponRequest request)
+        {
+            return await _orders.CheckCouponAsync(customer.Id, request.Code, request.Lines);
         }
 
         public async Task<CheckoutResult> CaptureAsync(int customerId, int orderId, CancellationToken cancellationToken)

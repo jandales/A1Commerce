@@ -59,7 +59,7 @@ namespace A1Commerce.BusinessLayer.Implementation
                 var used = await context.CouponUsages.CountAsync(u => u.CouponId == coupon.id && u.CustomerId == cid && !u.IsCancelled);
 
                 if (used >= coupon.PerCustomerLimit)
-                    return CouponResult.Fail("This customer has already used this coupon the most times allowed.");
+                    return CouponResult.Fail("This coupon has already been used the most times allowed for this account.");
             }
 
             var include = coupon.Products.Where(p => !p.Exclude).Select(p => p.ProductId).ToHashSet();

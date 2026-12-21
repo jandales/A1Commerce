@@ -39,6 +39,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
                 Lines = await ResolveVariantsAsync(request.Lines),
                 ShippingMethodId = request.ShippingMethodId,
                 ShippingCharge = fee ?? 0m,
+                CouponCode = request.CouponCode,
                 Channel = OrderChannel.Website,
                 Payment = new ManualOrderPaymentDto
                 {
@@ -51,6 +52,34 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
             var id = await RunAsync(() => SaveOrderAsync(plan, order));
 
             return (await GetByIdAsync(id))!;
+        }
+
+        public async Task<CouponCheckResult> CheckCouponAsync(int customerId, string? code, List<WebsiteOrderLineDto> lines)
+        {
+            var quantities = lines
+                .GroupBy(l => l.ProductId)
+                .ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
+
+            var ids = quantities.Keys.ToList();
+            var prices = await _context.Products
+                .AsNoTracking()
+                .Where(p => ids.Contains(p.id) && p.IsActive)
+                .Select(p => new { p.id, p.RegularPrice, p.SalePrice })
+                .ToListAsync();
+
+            var couponLines = prices
+                .Select(p => new CouponLine(p.id, OrderMath.LineTotal(quantities[p.id], OrderMath.Round(p.SalePrice ?? p.RegularPrice))))
+                .ToList();
+
+            var result = await CouponRules.EvaluateAsync(_context, code, customerId, couponLines);
+
+            return new CouponCheckResult
+            {
+                Valid = result.Valid,
+                Message = result.Message,
+                Discount = result.Discount,
+                Code = result.Valid ? result.Code : null
+            };
         }
 
         public async Task SetPaymentReferenceAsync(int id, string reference)
@@ -107,8 +136,10 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
                 ShippingMethodId = request.ShippingMethodId,
                 Subtotal = plan.Subtotal,
                 ShippingCharge = OrderMath.Round(request.ShippingCharge),
-                DiscountType = request.DiscountType,
-                DiscountValue = OrderMath.Round(request.DiscountValue),
+                CouponId = plan.CouponId,
+                CouponCode = plan.CouponCode,
+                DiscountType = plan.CouponId == null ? request.DiscountType : null,
+                DiscountValue = plan.CouponId == null ? OrderMath.Round(request.DiscountValue) : 0m,
                 DiscountAmount = plan.Discount,
                 GrossTotal = plan.Gross,
                 CreatedByUserId = null,
@@ -152,6 +183,9 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
             _dbSet.Add(order);
             await _context.SaveChangesAsync();
 
+            if (plan.CouponId is int couponId)
+                await UseCouponAsync(couponId, order, request.CustomerId);
+
             _stock.RecordSold(order, null, taken);
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -188,6 +222,8 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
 
             if (cancelNote != null)
                 order.Note = string.IsNullOrEmpty(order.Note) ? "Cancelled: " + cancelNote : order.Note + "\nCancelled: " + cancelNote;
+
+            await GiveCouponBackAsync(order);
 
             await _stock.RestockAsync(order, cancelNote, null);
 
@@ -252,12 +288,25 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
             var subtotal = lines.Sum(l => l.LineTotal);
             var shipping = OrderMath.Round(request.ShippingCharge);
             var discount = OrderMath.Discount(request.DiscountType, request.DiscountValue, subtotal);
+            CouponResult? coupon = null;
+
+            if (!string.IsNullOrWhiteSpace(request.CouponCode))
+            {
+                coupon = await CouponRules.EvaluateAsync(_context, request.CouponCode, request.CustomerId, lines.Select(l => new CouponLine(l.ProductId, l.LineTotal)).ToList());
+
+                if (!coupon.Valid)
+                    throw BusinessRuleException.ForField(nameof(ManualOrderRequest.CouponCode), coupon.Message ?? "This coupon cannot be used.");
+
+                discount = coupon.Discount;
+            }
 
             return new OrderPlan
             {
                 Lines = lines,
                 Subtotal = subtotal,
                 Discount = discount,
+                CouponId = coupon?.CouponId,
+                CouponCode = coupon?.Code,
                 Gross = OrderMath.Gross(subtotal, shipping, discount),
                 OrderDate = DateTime.UtcNow
             };

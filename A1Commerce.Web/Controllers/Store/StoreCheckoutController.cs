@@ -93,6 +93,17 @@ namespace A1Commerce.Web.Controllers.Store
             return Ok(ApiResponse<object>.SuccessResult(result, _translator.Get("checkout.cod_placed")));
         }
 
+        [EnableRateLimiting("auth")]
+        [HttpPost("coupon")]
+        public async Task<IActionResult> CheckCoupon([FromBody] StoreCouponRequest request)
+        {
+            var customer = await CurrentCustomerAsync();
+            await Validate(request);
+
+            var result = await _checkout.CheckCouponAsync(customer, request);
+            return Ok(ApiResponse<object>.SuccessResult(result, _translator.Get("messages.retrieved")));
+        }
+
         [HttpPost("paypal/{orderId:int}/capture")]
         public async Task<IActionResult> CapturePayPal(int orderId, CancellationToken cancellationToken)
         {

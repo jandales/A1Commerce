@@ -297,7 +297,7 @@ namespace A1Commerce.BusinessLayer.Implementation
             await transaction.CommitAsync();
         }
 
-        private async Task UseCouponAsync(int couponId, Order order, int? customerId)
+        protected async Task UseCouponAsync(int couponId, Order order, int? customerId)
         {
             var coupon = await _context.Coupons.FirstAsync(c => c.id == couponId);
 
@@ -316,7 +316,7 @@ namespace A1Commerce.BusinessLayer.Implementation
             });
         }
 
-        private async Task GiveCouponBackAsync(Order order)
+        protected async Task GiveCouponBackAsync(Order order)
         {
             if (order.CouponId is not int couponId)
                 return;
