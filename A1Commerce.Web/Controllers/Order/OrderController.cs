@@ -28,7 +28,7 @@ namespace A1Commerce.Web.Controllers
         }
 
         [HttpPost("manual")]
-        public async Task<IActionResult> CreateManual([FromBody] ManualOrderRequest request)
+        public async Task<IActionResult> CreateManual([FromBody] OrderRequest request)
         {
             await Validate(request);
             var order = await _orders.CreateManualAsync(request);

@@ -207,7 +207,7 @@ Deleting a `Customer` is refused while they have orders (Restrict): deactivate t
 
 ## 8. Validation
 
-`ManualOrderRequestValidator` (FluentValidation, in `Web/Validator`), mirrored by the admin form:
+`OrderRequestValidator` (FluentValidation, in `Web/Validator`), mirrored by the admin form:
 
 | Field | Rule |
 |---|---|
@@ -261,7 +261,7 @@ Messages are translation keys added to both `lang/en` and `lang/es` (`orders.cre
 1. **Enums and entities** in `A1Commerce.Core`: the five enums, `ShippingMethod`, `Order`, `OrderItem`, `OrderAddress`, `OrderPayment`, the `StockMovement.OrderId` change and the two new reasons.
 2. **Maps** and `I25DbContext` registration, then the migration `AddManualOrders` (sequence, tables, indexes, check constraints).
 3. **Business layer** (`A1Commerce.BusinessLayer`): `OrderBusinessLayer` with `CreateManualAsync`, `MarkPaidAsync`, `ShipAsync`, `DeliverAsync`, `CancelAsync`, and a `StockMath` helper extended with the sale and restock steps. Concrete class registered with `AddScoped`, like `StockReceiptBusinessLayer`.
-4. **Web**: `OrderController`, `ShippingMethodController` (a `BaseController`), `ManualOrderRequestValidator` and the small validators, language files in `en` and `es`.
+4. **Web**: `OrderController`, `ShippingMethodController` (a `BaseController`), `OrderRequestValidator` and the small validators, language files in `en` and `es`.
 5. **Tests** (`A1Commerce.Tests/Orders`, real SQL Server like the receiving tests).
 6. **Admin UI**: orders list, create page and order page, in the order of section 10.
 

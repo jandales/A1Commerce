@@ -24,7 +24,7 @@ namespace A1Commerce.Tests.Orders
         {
             context = _db.CreateContext();
             var repository = new BaseRepository(context);
-            return new OrderBusinessLayer(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), new TestSettings());
+            return new OrderBusinessLayer(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), new TestSettings(), new OrderServices(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), new TestSettings()));
         }
 
         private async Task<ShippingMethod> ShippingAsync(bool isActive = true)
@@ -52,14 +52,15 @@ namespace A1Commerce.Tests.Orders
             FirstName = "Ana", LastName = "Reyes", Phone = "0917", Line1 = "1 Main", City = "Lima", Country = "Peru"
         };
 
-        private static ManualOrderRequest Request(int shippingMethodId, params (int ProductId, int Qty)[] lines) => new()
+        private static OrderRequest Request(int shippingMethodId, params (int ProductId, int Qty)[] lines) => new()
         {
             Address = Address(),
             ShippingMethodId = shippingMethodId,
             ShippingCharge = 50m,
             Channel = OrderChannel.Facebook,
-            Payment = new ManualOrderPaymentDto { Method = PaymentMethod.CashOnDelivery, Status = PaymentStatus.Pending },
-            Lines = lines.Select(l => new ManualOrderLineDto { ProductId = l.ProductId, Quantity = l.Qty }).ToList()
+            PaymentMethod = PaymentMethod.CashOnDelivery,
+            PaymentStatus = PaymentStatus.Pending,
+            Lines = lines.Select(l => new OrderLineDto { ProductId = l.ProductId, Quantity = l.Qty }).ToList()
         };
 
         private async Task<int> AvailableAsync(int productId)
@@ -215,7 +216,8 @@ namespace A1Commerce.Tests.Orders
             var layer = NewLayer(out var context);
 
             var request = Request(method.id, (product.id, 1));
-            request.Payment = new ManualOrderPaymentDto { Method = PaymentMethod.BankTransfer, Status = PaymentStatus.Awaiting };
+            request.PaymentMethod = PaymentMethod.BankTransfer;
+            request.PaymentStatus = PaymentStatus.Awaiting;
             var order = await layer.CreateManualAsync(request);
 
             var paid = await layer.MarkPaidAsync(order.id, new MarkOrderPaidRequest { Method = PaymentMethod.GCash, Reference = " 12345 " });
@@ -344,8 +346,8 @@ namespace A1Commerce.Tests.Orders
         [Fact]
         public void Validator_checks_payment_channel_dates_and_items()
         {
-            var validator = new ManualOrderRequestValidator();
-            ManualOrderRequest Valid() => Request(1, (1, 1));
+            var validator = new OrderRequestValidator();
+            OrderRequest Valid() => Request(1, (1, 1));
 
             Assert.True(validator.Validate(Valid()).IsValid);
 
@@ -354,11 +356,13 @@ namespace A1Commerce.Tests.Orders
             Assert.False(validator.Validate(website).IsValid);
 
             var codPaid = Valid();
-            codPaid.Payment = new ManualOrderPaymentDto { Method = PaymentMethod.CashOnDelivery, Status = PaymentStatus.Paid };
+            codPaid.PaymentMethod = PaymentMethod.CashOnDelivery;
+            codPaid.PaymentStatus = PaymentStatus.Paid;
             Assert.False(validator.Validate(codPaid).IsValid);
 
             var cashPending = Valid();
-            cashPending.Payment = new ManualOrderPaymentDto { Method = PaymentMethod.Cash, Status = PaymentStatus.Pending };
+            cashPending.PaymentMethod = PaymentMethod.Cash;
+            cashPending.PaymentStatus = PaymentStatus.Pending;
             Assert.False(validator.Validate(cashPending).IsValid);
 
             var future = Valid();
@@ -366,7 +370,7 @@ namespace A1Commerce.Tests.Orders
             Assert.False(validator.Validate(future).IsValid);
 
             var tooOld = Valid();
-            tooOld.OrderDate = DateTime.UtcNow.AddDays(-(ManualOrderRequestValidator.MaxBackdateDays + 1));
+            tooOld.OrderDate = DateTime.UtcNow.AddDays(-(OrderRequestValidator.MaxBackdateDays + 1));
             Assert.False(validator.Validate(tooOld).IsValid);
 
             var backdated = Valid();

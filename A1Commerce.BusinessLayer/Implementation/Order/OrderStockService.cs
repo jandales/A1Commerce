@@ -16,7 +16,7 @@ namespace A1Commerce.BusinessLayer.Implementation
             _context = db.Context;
         }
 
-        public async Task<List<StockTaken>> TakeAsync(IEnumerable<OrderPlanLine> lines)
+        public async Task<List<StockTaken>> TakeAsync(IEnumerable<PreparedOrderLine> lines)
         {
             var ordered = lines.OrderBy(l => l.ProductId).ThenBy(l => l.ProductAttributeId).ThenBy(l => l.ProductAttributeValueId).ToList();
             var stocks = await StockLocks.LoadAsync(_context, ordered.Select(l => l.ProductId));
@@ -88,7 +88,7 @@ namespace A1Commerce.BusinessLayer.Implementation
             }
         }
 
-        private static ConflictException OutOfStock(OrderPlanLine line, int available)
+        private static ConflictException OutOfStock(PreparedOrderLine line, int available)
         {
             var name = string.IsNullOrEmpty(line.VariantName) ? line.ProductName : line.ProductName + " (" + line.VariantName + ")";
 

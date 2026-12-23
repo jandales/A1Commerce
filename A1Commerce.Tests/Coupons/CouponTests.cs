@@ -23,7 +23,7 @@ namespace A1Commerce.Tests.Coupons
         {
             context = _db.CreateContext();
             var repository = new BaseRepository(context);
-            return new OrderBusinessLayer(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), new TestSettings());
+            return new OrderBusinessLayer(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), new TestSettings(), new OrderServices(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), new TestSettings()));
         }
 
         private async Task<Product> ProductAsync(decimal price = 100m)
@@ -55,16 +55,17 @@ namespace A1Commerce.Tests.Coupons
             return coupon;
         }
 
-        private static ManualOrderRequest Request(int shippingMethodId, string? code, params (int ProductId, int Qty)[] lines)
+        private static OrderRequest Request(int shippingMethodId, string? code, params (int ProductId, int Qty)[] lines)
         {
-            return new ManualOrderRequest
+            return new OrderRequest
             {
                 Address = new OrderAddressDto { FirstName = "Ana", LastName = "Reyes", Phone = "0917", Line1 = "1 Main", City = "Lima", Country = "Peru" },
                 ShippingMethodId = shippingMethodId,
                 Channel = OrderChannel.Facebook,
                 CouponCode = code,
-                Payment = new ManualOrderPaymentDto { Method = PaymentMethod.CashOnDelivery, Status = PaymentStatus.Pending },
-                Lines = lines.Select(l => new ManualOrderLineDto { ProductId = l.ProductId, Quantity = l.Qty }).ToList()
+                PaymentMethod = PaymentMethod.CashOnDelivery,
+                PaymentStatus = PaymentStatus.Pending,
+                Lines = lines.Select(l => new OrderLineDto { ProductId = l.ProductId, Quantity = l.Qty }).ToList()
             };
         }
 
@@ -126,7 +127,7 @@ namespace A1Commerce.Tests.Coupons
             await orders.CreateManualAsync(Request(method.id, coupon.Code, (product.id, 1)));
             var error = await Assert.ThrowsAsync<BusinessRuleException>(() => orders.CreateManualAsync(Request(method.id, coupon.Code, (product.id, 1))));
 
-            Assert.Contains("usage limit", error.Errors[nameof(ManualOrderRequest.CouponCode)][0]);
+            Assert.Contains("usage limit", error.Errors[nameof(OrderRequest.CouponCode)][0]);
             await context.DisposeAsync();
         }
 

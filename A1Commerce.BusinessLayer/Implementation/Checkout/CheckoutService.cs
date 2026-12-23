@@ -39,7 +39,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Checkout
             if (string.IsNullOrWhiteSpace(request.Address.Email))
                 request.Address.Email = customer.Email;
 
-            var order = await _orders.CreateOrderAsync(new WebsiteOrderRequest
+            var order = await _orders.CreateOrderAsync(new OrderRequest
             {
                 CustomerId = customer.Id,
                 Address = request.Address,
@@ -79,7 +79,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Checkout
             if (string.IsNullOrWhiteSpace(request.Address.Email))
                 request.Address.Email = customer.Email;
 
-            var order = await _orders.CreateOrderAsync(new WebsiteOrderRequest
+            var order = await _orders.CreateOrderAsync(new OrderRequest
             {
                 CustomerId = customer.Id,
                 Address = request.Address,

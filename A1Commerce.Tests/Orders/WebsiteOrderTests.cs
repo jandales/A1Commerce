@@ -20,7 +20,7 @@ namespace A1Commerce.Tests.Orders
         {
             var context = _db.CreateContext();
             var repository = new BaseRepository(context);
-            return new StoreOrderBusinessLayer(repository, new TestCurrentUser(null), new OrderStockService(repository), new TestSettings());
+            return new StoreOrderBusinessLayer(repository, new TestCurrentUser(null), new OrderStockService(repository), new TestSettings(), new OrderServices(repository, new TestCurrentUser(null), new OrderStockService(repository), new TestSettings()));
         }
 
         private async Task<int> CustomerAsync()
@@ -85,7 +85,7 @@ namespace A1Commerce.Tests.Orders
             return (product.id, colorLink.Values[0].id, colorLink.Values[1].id, sizeLink.Values[0].id, sizeLink.Values[1].id);
         }
 
-        private static WebsiteOrderRequest Request(int customerId, int shippingMethodId, params WebsiteOrderLineDto[] lines) => new()
+        private static OrderRequest Request(int customerId, int shippingMethodId, params OrderLineDto[] lines) => new()
         {
             CustomerId = customerId,
             ShippingMethodId = shippingMethodId,
@@ -94,7 +94,7 @@ namespace A1Commerce.Tests.Orders
             Lines = lines.ToList()
         };
 
-        private static WebsiteOrderLineDto Line(int productId, int quantity, params int[] valueIds) =>
+        private static OrderLineDto Line(int productId, int quantity, params int[] valueIds) =>
             new() { ProductId = productId, Quantity = quantity, ValueIds = valueIds.ToList() };
 
         private async Task<int> AvailableAsync(int productId, int? first = null, int? second = null)

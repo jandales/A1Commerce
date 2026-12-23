@@ -179,15 +179,16 @@ namespace A1Commerce.Tests.Settings
             await shipContext.SaveChangesAsync();
 
             var repository = new BaseRepository(context);
-            var orders = new OrderBusinessLayer(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), reader);
+            var orders = new OrderBusinessLayer(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), reader, new OrderServices(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), reader));
 
-            ManualOrderRequest Request(PaymentMethod payment, PaymentStatus status) => new()
+            OrderRequest Request(PaymentMethod payment, PaymentStatus status) => new()
             {
                 Address = new OrderAddressDto { FirstName = "A", LastName = "B", Phone = "1", Line1 = "x", City = "y", Country = "z" },
                 ShippingMethodId = method.id,
                 Channel = OrderChannel.Phone,
-                Payment = new ManualOrderPaymentDto { Method = payment, Status = status },
-                Lines = { new ManualOrderLineDto { ProductId = product.id, Quantity = 1 } }
+                PaymentMethod = payment,
+                PaymentStatus = status,
+                Lines = { new OrderLineDto { ProductId = product.id, Quantity = 1 } }
             };
 
             try
@@ -201,7 +202,7 @@ namespace A1Commerce.Tests.Settings
                 });
 
                 var ex = await Assert.ThrowsAsync<BusinessRuleException>(() => orders.CreateManualAsync(Request(PaymentMethod.GCash, PaymentStatus.Paid)));
-                Assert.Contains("Payment", ex.Errors!.Keys);
+                Assert.Contains("PaymentMethod", ex.Errors!.Keys);
                 await Assert.ThrowsAsync<BusinessRuleException>(() => orders.MarkPaidAsync(allowed.id, new MarkOrderPaidRequest { Method = PaymentMethod.GCash }));
 
                 var maya = await orders.CreateManualAsync(Request(PaymentMethod.Maya, PaymentStatus.Paid));

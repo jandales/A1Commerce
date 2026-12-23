@@ -5,7 +5,7 @@ namespace A1Commerce.BusinessLayer.Implementation
 {
     public interface IOrderBusinessLayer : IBusinessLayer<Order>
     {
-        Task<Order> CreateManualAsync(ManualOrderRequest request);
+        Task<Order> CreateManualAsync(OrderRequest request);
 
         Task<Order> MarkPaidAsync(int id, MarkOrderPaidRequest request);
 

@@ -23,7 +23,7 @@ namespace A1Commerce.Tests.Coupons
         {
             var context = _db.CreateContext();
             var repository = new BaseRepository(context);
-            return new StoreOrderBusinessLayer(repository, new TestCurrentUser(null), new OrderStockService(repository), new TestSettings());
+            return new StoreOrderBusinessLayer(repository, new TestCurrentUser(null), new OrderStockService(repository), new TestSettings(), new OrderServices(repository, new TestCurrentUser(null), new OrderStockService(repository), new TestSettings()));
         }
 
         private async Task<int> CustomerAsync()
@@ -65,16 +65,16 @@ namespace A1Commerce.Tests.Coupons
             return coupon;
         }
 
-        private static WebsiteOrderRequest Request(int customerId, int shippingMethodId, string? code, PaymentMethod method, int productId, int quantity)
+        private static OrderRequest Request(int customerId, int shippingMethodId, string? code, PaymentMethod method, int productId, int quantity)
         {
-            return new WebsiteOrderRequest
+            return new OrderRequest
             {
                 CustomerId = customerId,
                 ShippingMethodId = shippingMethodId,
                 CouponCode = code,
                 PaymentMethod = method,
                 Address = new OrderAddressDto { FirstName = "Ana", LastName = "Reyes", Email = "ana@test.local", Phone = "0917", Line1 = "1 Main", City = "Manila", Country = "Philippines" },
-                Lines = new List<WebsiteOrderLineDto> { new WebsiteOrderLineDto { ProductId = productId, Quantity = quantity } }
+                Lines = new List<OrderLineDto> { new OrderLineDto { ProductId = productId, Quantity = quantity } }
             };
         }
 
@@ -114,7 +114,7 @@ namespace A1Commerce.Tests.Coupons
 
             var error = await Assert.ThrowsAsync<BusinessRuleException>(() => NewLayer().CreateOrderAsync(Request(customerId, method.id, coupon.Code, PaymentMethod.CashOnDelivery, product.id, 1)));
 
-            Assert.True(error.Errors!.ContainsKey(nameof(ManualOrderRequest.CouponCode)));
+            Assert.True(error.Errors!.ContainsKey(nameof(OrderRequest.CouponCode)));
             await using var context = _db.CreateContext();
             Assert.False(await context.Orders.AnyAsync(o => o.CustomerId == customerId));
             Assert.Equal((0, 0), await UsesAsync(coupon.id));
@@ -151,7 +151,7 @@ namespace A1Commerce.Tests.Coupons
                 c.Amount = 15m;
                 c.PerCustomerLimit = 1;
             });
-            var lines = new List<WebsiteOrderLineDto> { new WebsiteOrderLineDto { ProductId = product.id, Quantity = 1 } };
+            var lines = new List<OrderLineDto> { new OrderLineDto { ProductId = product.id, Quantity = 1 } };
 
             var before = await NewLayer().CheckCouponAsync(customerId, coupon.Code, lines);
             Assert.True(before.Valid);

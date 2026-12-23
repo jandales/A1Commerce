@@ -126,7 +126,7 @@ Kept in code, one place, and shared by the validator and the `/api/Setting/optio
 | `TimeZone` | `ReportService` | replaces `Reports:TimeZone` |
 | `LowStockThreshold` | `InventoryQueries` (Inventory report) | replaces `Reports:LowStock` |
 | `DateFormat`, `TimeFormat`, `CurrencyCode`, `StoreName` | the admin app | from `GET /api/Setting/public`, loaded once after sign-in |
-| Payment method flags | `ManualOrderRequestValidator`, `MarkOrderPaidRequestValidator`, the create-order form | a request with a disabled method is refused with a field error |
+| Payment method flags | `OrderRequestValidator`, `MarkOrderPaidRequestValidator`, the create-order form | a request with a disabled method is refused with a field error |
 | `StoreEmail`, company fields | not read yet | stored for invoices, contact page and notices to come |
 
 **Precedence:** the database value wins. `ReportOptions` and the other options classes in `appsettings.json` stay as defaults for a database that has no row, so a missing or unreadable row never stops the app. The migration seeds the row from the defaults in section 3.1, not from the config file.

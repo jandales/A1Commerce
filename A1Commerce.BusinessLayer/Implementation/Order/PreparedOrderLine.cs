@@ -1,6 +1,6 @@
 namespace A1Commerce.BusinessLayer.Implementation
 {
-    public sealed class OrderPlanLine
+    public sealed class PreparedOrderLine
     {
         public int ProductId { get; set; }
         public int? ProductAttributeId { get; set; }

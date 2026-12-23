@@ -4,7 +4,7 @@ namespace A1Commerce.BusinessLayer.Implementation
 {
     public interface IOrderStockService
     {
-        Task<List<StockTaken>> TakeAsync(IEnumerable<OrderPlanLine> lines);
+        Task<List<StockTaken>> TakeAsync(IEnumerable<PreparedOrderLine> lines);
 
         void RecordSold(Order order, int? userId, IEnumerable<StockTaken> taken);
 

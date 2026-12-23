@@ -4,6 +4,6 @@ namespace A1Commerce.Core.DTO
     {
         public string? Code { get; set; }
         public int? CustomerId { get; set; }
-        public List<ManualOrderLineDto> Lines { get; set; } = new();
+        public List<OrderLineDto> Lines { get; set; } = new();
     }
 }
