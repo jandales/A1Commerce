@@ -65,6 +65,9 @@ namespace A1Commerce.BusinessLayer.Implementation.Checkout
                     }
                     else if (await _orders.CancelUnpaidAsync(order.id, "PayPal payment was not completed in time."))
                     {
+                        await _db.OrderPayments
+                            .Where(p => p.OrderId == order.id && p.Status == PaymentStatus.Awaiting)
+                            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, PaymentStatus.Expired), cancellationToken);
                         _logger.LogInformation("{OrderNumber}: unpaid PayPal order cancelled and restocked.", order.Number);
                     }
                 }

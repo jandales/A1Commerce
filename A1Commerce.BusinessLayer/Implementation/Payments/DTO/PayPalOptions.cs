@@ -8,6 +8,12 @@ namespace A1Commerce.BusinessLayer.Implementation.Payments
 
         public string ClientSecret { get; set; } = string.Empty;
 
+        public string WebhookId { get; set; } = string.Empty;
+
+        public string ReturnUrl { get; set; } = string.Empty;
+
+        public string CancelUrl { get; set; } = string.Empty;
+
         public string Environment { get; set; } = "Sandbox";
 
         public int UnpaidOrderMinutes { get; set; } = 60;

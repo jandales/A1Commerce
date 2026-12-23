@@ -1,0 +1,13 @@
+{
+  "unconfirmed": "El proveedor de pago no respondió a tiempo. No pagues de nuevo todavía; revisa primero el pago.",
+  "not_started": "Este pago no se ha iniciado.",
+  "not_approved": "El pago aún no ha sido aprobado.",
+  "not_cancellable": "Este pago ya no se puede cancelar.",
+  "already_paid": "Este pedido ya está pagado.",
+  "not_supported": "Este método de pago lo gestiona el personal de la tienda.",
+  "not_refundable": "Solo se puede reembolsar un pago realizado.",
+  "refund_unresolved": "Un reembolso anterior de :amount aún no está confirmado. Repítelo primero con el mismo importe.",
+  "refund_amount": "Ingresa un importe entre 0.01 y :amount.",
+  "refunded": "Reembolso enviado.",
+  "invalid_signature": "La firma del webhook no es válida."
+}

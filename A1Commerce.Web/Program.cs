@@ -74,6 +74,11 @@ try
 
     builder.Services.Configure<PayPalOptions>(builder.Configuration.GetSection(PayPalOptions.SectionName));
     builder.Services.AddHttpClient<IPayPalClient, PayPalClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
+    builder.Services.AddScoped<IPaymentProvider, CodPaymentProvider>();
+    builder.Services.AddScoped<IPaymentProvider, PayPalPaymentProvider>();
+    builder.Services.AddScoped<IPaymentService, PaymentService>();
+    builder.Services.AddScoped<IPayPalWebhookService, PayPalWebhookService>();
+    builder.Services.AddScoped<A1Commerce.Web.Customers.CurrentCustomer>();
     builder.Services.AddScoped<CheckoutService>();
     builder.Services.AddScoped<CheckOutBusinessLayer>();
     builder.Services.AddScoped<OrderServices>();

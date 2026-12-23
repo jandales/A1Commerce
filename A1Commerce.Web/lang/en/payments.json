@@ -1,0 +1,13 @@
+{
+  "unconfirmed": "The payment provider did not answer in time. Do not pay again yet; check the payment first.",
+  "not_started": "This payment has not been started.",
+  "not_approved": "The payment has not been approved yet.",
+  "not_cancellable": "This payment can no longer be cancelled.",
+  "already_paid": "This order is already paid.",
+  "not_supported": "This payment method is handled by the store staff.",
+  "not_refundable": "Only a paid payment can be refunded.",
+  "refund_unresolved": "An earlier refund of :amount is not confirmed yet. Repeat it with the same amount first.",
+  "refund_amount": "Enter an amount between 0.01 and :amount.",
+  "refunded": "Refund sent.",
+  "invalid_signature": "The webhook signature is not valid."
+}

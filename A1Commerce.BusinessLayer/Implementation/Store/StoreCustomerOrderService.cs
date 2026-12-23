@@ -47,7 +47,9 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
                 .Where(o => o.CustomerId == customerId)
                 .Where(o => o.Payment == null
                     || o.Payment.Method != PaymentMethod.PayPal
-                    || o.Payment.Status == PaymentStatus.Paid)
+                    || o.Payment.Status == PaymentStatus.Paid
+                    || o.Payment.Status == PaymentStatus.PartiallyRefunded
+                    || o.Payment.Status == PaymentStatus.Refunded)
                 .OrderByDescending(o => o.OrderDate)
                 .ThenByDescending(o => o.id)
                 .ToListAsync(cancellationToken);

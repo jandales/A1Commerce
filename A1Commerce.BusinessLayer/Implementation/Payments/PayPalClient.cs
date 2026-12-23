@@ -37,6 +37,24 @@ namespace A1Commerce.BusinessLayer.Implementation.Payments
 
         public async Task<string> CreateOrderAsync(PayPalOrderInput input, CancellationToken cancellationToken = default)
         {
+            return (await CreateCheckoutOrderAsync(input, $"a1-order-{input.OrderId}", cancellationToken)).Id;
+        }
+
+        public async Task<PayPalCreatedOrder> CreateCheckoutOrderAsync(PayPalOrderInput input, string requestId, CancellationToken cancellationToken = default)
+        {
+            var experience = new JsonObject
+            {
+                ["brand_name"] = input.BrandName.Length > 127 ? input.BrandName[..127] : input.BrandName,
+                ["shipping_preference"] = "NO_SHIPPING",
+                ["user_action"] = "PAY_NOW"
+            };
+
+            if (!string.IsNullOrWhiteSpace(_options.ReturnUrl) && !string.IsNullOrWhiteSpace(_options.CancelUrl))
+            {
+                experience["return_url"] = _options.ReturnUrl;
+                experience["cancel_url"] = _options.CancelUrl;
+            }
+
             var body = new JsonObject
             {
                 ["intent"] = "CAPTURE",
@@ -58,18 +76,14 @@ namespace A1Commerce.BusinessLayer.Implementation.Payments
                 {
                     ["paypal"] = new JsonObject
                     {
-                        ["experience_context"] = new JsonObject
-                        {
-                            ["brand_name"] = input.BrandName.Length > 127 ? input.BrandName[..127] : input.BrandName,
-                            ["shipping_preference"] = "NO_SHIPPING",
-                            ["user_action"] = "PAY_NOW"
-                        }
+                        ["experience_context"] = experience
                     }
                 }
             };
 
-            var json = await SendAsync(HttpMethod.Post, "/v2/checkout/orders", body, $"a1-order-{input.OrderId}", cancellationToken);
-            return json?["id"]?.GetValue<string>() ?? throw Unexpected("create order", "no order id");
+            var json = await SendAsync(HttpMethod.Post, "/v2/checkout/orders", body, requestId, cancellationToken);
+            var id = json?["id"]?.GetValue<string>() ?? throw Unexpected("create order", "no order id");
+            return new PayPalCreatedOrder(id, ReadApprovalUrl(json));
         }
 
         public async Task<PayPalCapture> CaptureOrderAsync(string payPalOrderId, CancellationToken cancellationToken = default)
@@ -97,7 +111,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Payments
             try
             {
                 var json = await SendAsync(HttpMethod.Get, $"/v2/checkout/orders/{Uri.EscapeDataString(payPalOrderId)}", null, null, cancellationToken);
-                return new PayPalOrder(json?["status"]?.GetValue<string>() ?? "UNKNOWN", ReadCapture(json));
+                return new PayPalOrder(json?["status"]?.GetValue<string>() ?? "UNKNOWN", ReadCapture(json), ReadApprovalUrl(json));
             }
             catch (PayPalHttpException ex) when (ex.HttpStatus == HttpStatusCode.NotFound)
             {
@@ -110,10 +124,61 @@ namespace A1Commerce.BusinessLayer.Implementation.Payments
             await SendAsync(HttpMethod.Post, $"/v2/payments/captures/{Uri.EscapeDataString(captureId)}/refund", new JsonObject(), $"a1-refund-{captureId}", cancellationToken);
         }
 
+        public async Task<PayPalRefund> RefundAsync(string captureId, decimal amount, string currency, string requestId, string? note, CancellationToken cancellationToken = default)
+        {
+            var body = new JsonObject
+            {
+                ["amount"] = new JsonObject
+                {
+                    ["currency_code"] = currency.ToUpperInvariant(),
+                    ["value"] = FormatAmount(amount, currency)
+                },
+                ["custom_id"] = requestId
+            };
+
+            if (note != null)
+                body["note_to_payer"] = note.Length > 255 ? note[..255] : note;
+
+            var json = await SendAsync(HttpMethod.Post, $"/v2/payments/captures/{Uri.EscapeDataString(captureId)}/refund", body, requestId, cancellationToken);
+            var id = json?["id"]?.GetValue<string>() ?? throw Unexpected("refund", "no refund id");
+            return new PayPalRefund(id, json["status"]?.GetValue<string>() ?? "PENDING");
+        }
+
+        public async Task<bool> VerifyWebhookAsync(PayPalWebhookHeaders headers, string body, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(_options.WebhookId))
+            {
+                _logger.LogError("A PayPal webhook was refused because PayPal:WebhookId is not configured.");
+                return false;
+            }
+
+            var fields = new JsonObject
+            {
+                ["auth_algo"] = headers.AuthAlgorithm,
+                ["cert_url"] = headers.CertUrl,
+                ["transmission_id"] = headers.TransmissionId,
+                ["transmission_sig"] = headers.TransmissionSignature,
+                ["transmission_time"] = headers.TransmissionTime,
+                ["webhook_id"] = _options.WebhookId
+            }.ToJsonString();
+            var content = fields[..^1] + ",\"webhook_event\":" + body + "}";
+
+            var json = await SendTextAsync(HttpMethod.Post, "/v1/notifications/verify-webhook-signature", content, null, cancellationToken);
+            return json?["verification_status"]?.GetValue<string>() == "SUCCESS";
+        }
+
         public static string FormatAmount(decimal amount, string currency) =>
             ZeroDecimalCurrencies.Contains(currency)
                 ? decimal.Round(amount, 0, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)
                 : decimal.Round(amount, 2, MidpointRounding.AwayFromZero).ToString("0.00", CultureInfo.InvariantCulture);
+
+        private static string? ReadApprovalUrl(JsonNode? order)
+        {
+            return (order?["links"] as JsonArray)?
+                .Where(l => l?["rel"]?.GetValue<string>() is "payer-action" or "approve")
+                .Select(l => l?["href"]?.GetValue<string>())
+                .FirstOrDefault();
+        }
 
         private static PayPalCapture? ReadCapture(JsonNode? order)
         {
@@ -133,6 +198,11 @@ namespace A1Commerce.BusinessLayer.Implementation.Payments
 
         private async Task<JsonNode?> SendAsync(HttpMethod method, string path, JsonNode? body, string? requestId, CancellationToken cancellationToken)
         {
+            return await SendTextAsync(method, path, body?.ToJsonString(), requestId, cancellationToken);
+        }
+
+        private async Task<JsonNode?> SendTextAsync(HttpMethod method, string path, string? body, string? requestId, CancellationToken cancellationToken)
+        {
             using var request = new HttpRequestMessage(method, path);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await GetAccessTokenAsync(cancellationToken));
 
@@ -140,7 +210,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Payments
                 request.Headers.Add("PayPal-Request-Id", requestId);
 
             if (body != null)
-                request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+                request.Content = new StringContent(body, Encoding.UTF8, "application/json");
 
             using var response = await _http.SendAsync(request, cancellationToken);
             var text = await response.Content.ReadAsStringAsync(cancellationToken);

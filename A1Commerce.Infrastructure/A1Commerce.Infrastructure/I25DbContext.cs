@@ -67,6 +67,8 @@ namespace A1Commerce.Infrastructure
         public DbSet<OrderItem> OrderItems { get; set; } = null!;
         public DbSet<OrderAddress> OrderAddresses { get; set; } = null!;
         public DbSet<OrderPayment> OrderPayments { get; set; } = null!;
+        public DbSet<PaymentTransaction> PaymentTransactions { get; set; } = null!;
+        public DbSet<PaymentWebhook> PaymentWebhooks { get; set; } = null!;
         public DbSet<StockReceipt> StockReceipts { get; set; } = null!;
         public DbSet<StockReceiptItem> StockReceiptItems { get; set; } = null!;
         public DbSet<ProductStock> ProductStocks { get; set; } = null!;
@@ -115,6 +117,8 @@ namespace A1Commerce.Infrastructure
             modelBuilder.ApplyConfiguration(new OrderItemMap());
             modelBuilder.ApplyConfiguration(new OrderAddressMap());
             modelBuilder.ApplyConfiguration(new OrderPaymentMap());
+            modelBuilder.ApplyConfiguration(new PaymentTransactionMap());
+            modelBuilder.ApplyConfiguration(new PaymentWebhookMap());
 
             // A sequence, not MAX()+1, so two receipts created at the same time never get the same number.
             modelBuilder.HasSequence<long>(ReceiptNumberSequence);

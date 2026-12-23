@@ -14,12 +14,14 @@ namespace A1Commerce.BusinessLayer.Implementation
     {
         private readonly OrderServices _orders;
         private readonly InventoryServices _inventory;
+        private readonly IPaymentService _payments;
         private readonly IStoreSettings _settings;
 
-        public CheckOutBusinessLayer(IRepository db, ICurrentUser currentUser, OrderServices orders, InventoryServices inventory, IStoreSettings settings) : base(db, currentUser)
+        public CheckOutBusinessLayer(IRepository db, ICurrentUser currentUser, OrderServices orders, InventoryServices inventory, IPaymentService payments, IStoreSettings settings) : base(db, currentUser)
         {
             _orders = orders;
             _inventory = inventory;
+            _payments = payments;
             _settings = settings;
         }
 
@@ -27,6 +29,8 @@ namespace A1Commerce.BusinessLayer.Implementation
         {
             if (request.PaymentMethod is not (PaymentMethod.CashOnDelivery or PaymentMethod.PayPal))
                 throw BusinessRuleException.ForField(nameof(CheckoutRequest.PaymentMethod), "Choose how you want to pay.");
+
+            await _payments.EnsureAvailableAsync(request.PaymentMethod.Value);
 
             var settings = await _settings.GetAsync();
 
@@ -54,11 +58,20 @@ namespace A1Commerce.BusinessLayer.Implementation
                 return created;
             });
 
+            var payment = await _payments.CreatePaymentAsync(new PaymentRequest
+            {
+                OrderId = order.id,
+                Amount = order.GrossTotal,
+                Currency = settings.CurrencyCode,
+                PaymentMethod = request.PaymentMethod.Value
+            }, cancellationToken);
+
             return new CheckoutResult(
                 order.id,
                 order.Number, "pending", 
                 order.GrossTotal,
-                settings.CurrencyCode
+                settings.CurrencyCode,
+                payment
              );
         }
     }
