@@ -12,8 +12,8 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
 {
     public class OrderBusinessLayer : Implementation.OrderBusinessLayer
     {
-        public OrderBusinessLayer(IRepository db, ICurrentUser currentUser, IOrderStockService stock, IStoreSettings settings, OrderServices orderServices)
-            : base(db, currentUser, stock, settings, orderServices)
+        public OrderBusinessLayer(IRepository db, ICurrentUser currentUser, IStoreSettings settings, OrderServices orderServices, InventoryServices inventory)
+            : base(db, currentUser, settings, orderServices, inventory)
         {
         }
 
@@ -21,7 +21,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
         {
             request.Channel = OrderChannel.Website;
 
-            return await _orderServices.CreateOrderAsync(request);
+            return await CreateOrderWithStockAsync(request);
         }
 
         public async Task<CouponCheckResult> CheckCouponAsync(int customerId, string? code, List<OrderLineDto> lines)
@@ -119,7 +119,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Store
 
             await GiveCouponBackAsync(order);
 
-            await _stock.RestockAsync(order, cancelNote, null);
+            await _inventory.RestockAsync(order, cancelNote, null);
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();

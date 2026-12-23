@@ -14,14 +14,12 @@ namespace A1Commerce.BusinessLayer.Implementation
     {
         private readonly I25DbContext _context;
         private readonly ICurrentUser _currentUser;
-        private readonly IOrderStockService _stock;
         private readonly IStoreSettings _settings;
 
-        public OrderServices(IRepository db, ICurrentUser currentUser, IOrderStockService stock, IStoreSettings settings)
+        public OrderServices(IRepository db, ICurrentUser currentUser, IStoreSettings settings)
         {
             _context = db.Context;
             _currentUser = currentUser;
-            _stock = stock;
             _settings = settings;
         }
 
@@ -73,27 +71,17 @@ namespace A1Commerce.BusinessLayer.Implementation
 
             var orderLines = await ResolveVariantsAsync(request.Lines);
             var prepared = await PrepareOrderAsync(order, orderLines);
-            var id = await RetryHelper.RetryOnConflictAsync(_context, () => SaveOrderAsync(prepared, order, userId));
 
-            return await _context.Orders
-                .AsNoTracking()
-                .Include(o => o.Lines.OrderBy(l => l.id))
-                .Include(o => o.Address)
-                .Include(o => o.Payment)
-                .FirstAsync(o => o.id == id);
+            return await SaveOrderAsync(prepared, order, userId);
         }
 
-        private async Task<int> SaveOrderAsync(PreparedOrder prepared, OrderRequest request, int? userId)
+        private async Task<Order> SaveOrderAsync(PreparedOrder prepared, OrderRequest request, int? userId)
         {
-            await using var transaction = await _context.Database.BeginTransactionAsync();
-
             var now = DateTime.UtcNow;
             var number = await NextNumberAsync();
             var paid = request.PaymentStatus == PaymentStatus.Paid;
             var reference = TextHelper.Clean(request.PaymentReference);
             var address = request.Address;
-
-            var taken = await _stock.TakeAsync(prepared.Lines);
 
             var order = new Order
             {
@@ -137,7 +125,7 @@ namespace A1Commerce.BusinessLayer.Implementation
                 }
             };
 
-            foreach (var (line, stock) in taken)
+            foreach (var line in prepared.Lines)
             {
                 order.Lines.Add(new OrderItem
                 {
@@ -148,8 +136,7 @@ namespace A1Commerce.BusinessLayer.Implementation
                     VariantName = line.VariantName,
                     Quantity = line.Quantity,
                     UnitPrice = line.UnitPrice,
-                    LineTotal = line.LineTotal,
-                    UnitCost = stock.Cost
+                    LineTotal = line.LineTotal
                 });
             }
 
@@ -157,13 +144,12 @@ namespace A1Commerce.BusinessLayer.Implementation
             await _context.SaveChangesAsync();
 
             if (prepared.CouponId is int couponId)
+            {
                 await UseCouponAsync(couponId, order, request.CustomerId);
+                await _context.SaveChangesAsync();
+            }
 
-            _stock.RecordSold(order, userId, taken);
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
-
-            return order.id;
+            return order;
         }
 
         private async Task UseCouponAsync(int couponId, Order order, int? customerId)

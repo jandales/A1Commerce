@@ -54,7 +54,6 @@ try
     builder.Services.AddScoped<IProductBusinessLayer, ProductBusinessLayer>();
     builder.Services.AddScoped<IVendorBusinessLayer, VendorBusinessLayer>();
     builder.Services.AddScoped<ICustomerBusinessLayer, CustomerBusinessLayer>();
-    builder.Services.AddScoped<IOrderStockService, OrderStockService>();
     builder.Services.AddScoped<IOrderBusinessLayer, OrderBusinessLayer>();
     builder.Services.AddMemoryCache();
     builder.Services.AddScoped<IStoreSettings, StoreSettingsReader>();
@@ -78,6 +77,7 @@ try
     builder.Services.AddScoped<CheckoutService>();
     builder.Services.AddScoped<CheckOutBusinessLayer>();
     builder.Services.AddScoped<OrderServices>();
+    builder.Services.AddScoped<InventoryServices>();
     builder.Services.AddScoped<A1Commerce.BusinessLayer.Implementation.Store.StoreCustomerOrderService>();
     builder.Services.AddRecurringJob<PayPalUnpaidOrderJob>();
 

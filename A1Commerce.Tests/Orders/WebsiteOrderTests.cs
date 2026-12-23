@@ -20,7 +20,7 @@ namespace A1Commerce.Tests.Orders
         {
             var context = _db.CreateContext();
             var repository = new BaseRepository(context);
-            return new StoreOrderBusinessLayer(repository, new TestCurrentUser(null), new OrderStockService(repository), new TestSettings(), new OrderServices(repository, new TestCurrentUser(null), new OrderStockService(repository), new TestSettings()));
+            return new StoreOrderBusinessLayer(repository, new TestCurrentUser(null), new TestSettings(), new OrderServices(repository, new TestCurrentUser(null), new TestSettings()), new InventoryServices(repository));
         }
 
         private async Task<int> CustomerAsync()

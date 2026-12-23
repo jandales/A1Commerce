@@ -1,4 +1,3 @@
-using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
 using A1Commerce.Core.Entities;
 using A1Commerce.Core.Enums;
@@ -7,37 +6,27 @@ using A1Commerce.Infrastructure;
 
 namespace A1Commerce.BusinessLayer.Implementation
 {
-    public class OrderStockService : IOrderStockService
+    public class InventoryServices
     {
         private readonly I25DbContext _context;
 
-        public OrderStockService(IRepository db)
+        public InventoryServices(IRepository db)
         {
             _context = db.Context;
         }
 
-        public async Task<List<StockTaken>> TakeAsync(IEnumerable<PreparedOrderLine> lines)
+        public async Task DeductStockAsync(Order order)
         {
-            var ordered = lines.OrderBy(l => l.ProductId).ThenBy(l => l.ProductAttributeId).ThenBy(l => l.ProductAttributeValueId).ToList();
-            var stocks = await StockLocks.LoadAsync(_context, ordered.Select(l => l.ProductId));
-            var taken = new List<StockTaken>();
+            var stocks = await StockLocks.LoadAsync(_context, order.Lines.Select(l => l.ProductId));
 
-            foreach (var line in ordered)
+            foreach (var line in order.Lines.OrderBy(l => l.ProductId).ThenBy(l => l.ProductAttributeId).ThenBy(l => l.ProductAttributeValueId))
             {
                 if (!stocks.TryGetValue((line.ProductId, line.ProductAttributeId, line.ProductAttributeValueId), out var stock) || stock.QtyAvailable < line.Quantity)
                     throw OutOfStock(line, stock?.QtyAvailable ?? 0);
 
                 stock.QtyAvailable -= line.Quantity;
-                taken.Add(new StockTaken(line, stock));
-            }
+                line.UnitCost = stock.Cost;
 
-            return taken;
-        }
-
-        public void RecordSold(Order order, int? userId, IEnumerable<StockTaken> taken)
-        {
-            foreach (var (line, stock) in taken)
-            {
                 _context.StockMovements.Add(new StockMovement
                 {
                     ProductId = line.ProductId,
@@ -49,9 +38,11 @@ namespace A1Commerce.BusinessLayer.Implementation
                     DamagedAfter = stock.QtyDamaged,
                     OrderId = order.id,
                     Note = order.Number,
-                    UserId = userId
+                    UserId = order.CreatedByUserId
                 });
             }
+
+            await _context.SaveChangesAsync();
         }
 
         public async Task RestockAsync(Order order, string? cancelNote, int? userId)
@@ -88,7 +79,7 @@ namespace A1Commerce.BusinessLayer.Implementation
             }
         }
 
-        private static ConflictException OutOfStock(PreparedOrderLine line, int available)
+        private static ConflictException OutOfStock(OrderItem line, int available)
         {
             var name = string.IsNullOrEmpty(line.VariantName) ? line.ProductName : line.ProductName + " (" + line.VariantName + ")";
 

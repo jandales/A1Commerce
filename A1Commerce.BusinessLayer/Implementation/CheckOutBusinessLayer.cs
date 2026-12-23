@@ -1,3 +1,4 @@
+using A1Commerce.BusinessLayer.Helpers;
 using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Checkout;
 using A1Commerce.BusinessLayer.Implementation.Interface;
@@ -12,11 +13,13 @@ namespace A1Commerce.BusinessLayer.Implementation
     public class CheckOutBusinessLayer : BaseBusinessLayer<Order>
     {
         private readonly OrderServices _orders;
+        private readonly InventoryServices _inventory;
         private readonly IStoreSettings _settings;
 
-        public CheckOutBusinessLayer(IRepository db, ICurrentUser currentUser, OrderServices orders, IStoreSettings settings) : base(db, currentUser)
+        public CheckOutBusinessLayer(IRepository db, ICurrentUser currentUser, OrderServices orders, InventoryServices inventory, IStoreSettings settings) : base(db, currentUser)
         {
             _orders = orders;
+            _inventory = inventory;
             _settings = settings;
         }
 
@@ -27,16 +30,28 @@ namespace A1Commerce.BusinessLayer.Implementation
 
             var settings = await _settings.GetAsync();
 
-            // 1. Create order
-            var order = await _orders.CreateOrderAsync(new OrderRequest
+            var order = await RetryHelper.RetryOnConflictAsync(_context, async () =>
             {
-                CustomerId = request.CustomerId,
-                Address = request.Address,
-                Lines = request.Lines,
-                ShippingMethodId = request.ShippingMethodId,
-                CouponCode = request.CouponCode,
-                PaymentMethod = request.PaymentMethod,
-                Channel = OrderChannel.Website
+                await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
+                // 1. Create order
+                var created = await _orders.CreateOrderAsync(new OrderRequest
+                {
+                    CustomerId = request.CustomerId,
+                    Address = request.Address,
+                    Lines = request.Lines,
+                    ShippingMethodId = request.ShippingMethodId,
+                    CouponCode = request.CouponCode,
+                    PaymentMethod = request.PaymentMethod,
+                    Channel = OrderChannel.Website
+                });
+
+                // 2. Update inventory
+                await _inventory.DeductStockAsync(created);
+
+                await transaction.CommitAsync(cancellationToken);
+
+                return created;
             });
 
             return new CheckoutResult(

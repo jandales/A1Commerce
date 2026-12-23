@@ -13,15 +13,15 @@ namespace A1Commerce.BusinessLayer.Implementation
 {
     public class OrderBusinessLayer : BaseBusinessLayer<Order>, IOrderBusinessLayer
     {
-        protected readonly IOrderStockService _stock;
         private readonly IStoreSettings _settings;
-        protected readonly OrderServices _orderServices;
+        private readonly OrderServices _orderServices;
+        protected readonly InventoryServices _inventory;
 
-        public OrderBusinessLayer(IRepository db, ICurrentUser currentUser, IOrderStockService stock, IStoreSettings settings, OrderServices orderServices) : base(db, currentUser)
+        public OrderBusinessLayer(IRepository db, ICurrentUser currentUser, IStoreSettings settings, OrderServices orderServices, InventoryServices inventory) : base(db, currentUser)
         {
-            _stock = stock;
             _settings = settings;
             _orderServices = orderServices;
+            _inventory = inventory;
         }
 
         public override Task AddAsync(Order entity) => throw ManualOnly();
@@ -55,9 +55,23 @@ namespace A1Commerce.BusinessLayer.Implementation
 
         public async Task<Order> CreateManualAsync(OrderRequest request)
         {
-            var order = await _orderServices.CreateOrderAsync(request);
+            return await CreateOrderWithStockAsync(request);
+        }
 
-            return (await GetByIdAsync(order.id))!;
+        protected async Task<Order> CreateOrderWithStockAsync(OrderRequest request)
+        {
+            var id = await RetryHelper.RetryOnConflictAsync(_context, async () =>
+            {
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+
+                var order = await _orderServices.CreateOrderAsync(request);
+                await _inventory.DeductStockAsync(order);
+                await transaction.CommitAsync();
+
+                return order.id;
+            });
+
+            return (await GetByIdAsync(id))!;
         }
 
         public async Task<Order> MarkPaidAsync(int id, MarkOrderPaidRequest request)
@@ -200,7 +214,7 @@ namespace A1Commerce.BusinessLayer.Implementation
 
             await GiveCouponBackAsync(order);
 
-            await _stock.RestockAsync(order, cancelNote, userId);
+            await _inventory.RestockAsync(order, cancelNote, userId);
 
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();

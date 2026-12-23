@@ -179,7 +179,7 @@ namespace A1Commerce.Tests.Settings
             await shipContext.SaveChangesAsync();
 
             var repository = new BaseRepository(context);
-            var orders = new OrderBusinessLayer(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), reader, new OrderServices(repository, new TestCurrentUser(_db.UserId), new OrderStockService(repository), reader));
+            var orders = new OrderBusinessLayer(repository, new TestCurrentUser(_db.UserId), reader, new OrderServices(repository, new TestCurrentUser(_db.UserId), reader), new InventoryServices(repository));
 
             OrderRequest Request(PaymentMethod payment, PaymentStatus status) => new()
             {
