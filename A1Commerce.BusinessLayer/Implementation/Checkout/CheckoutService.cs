@@ -12,19 +12,15 @@ using Microsoft.Extensions.Logging;
 
 namespace A1Commerce.BusinessLayer.Implementation.Checkout
 {
-    public sealed record CheckoutStarted(int OrderId, string OrderNumber, string PayPalOrderId, decimal Total, string Currency);
-
-    public sealed record CheckoutResult(int OrderId, string OrderNumber, string Status, decimal Total, string Currency);
-
-    public sealed class StoreCheckoutService
+    public sealed class CheckoutService
     {
         private readonly StoreOrderBusinessLayer _orders;
         private readonly IPayPalClient _payPal;
         private readonly IStoreSettings _settings;
         private readonly I25DbContext _db;
-        private readonly ILogger<StoreCheckoutService> _logger;
+        private readonly ILogger<CheckoutService> _logger;
 
-        public StoreCheckoutService(StoreOrderBusinessLayer orders, IPayPalClient payPal, IStoreSettings settings, I25DbContext db, ILogger<StoreCheckoutService> logger)
+        public CheckoutService(StoreOrderBusinessLayer orders, IPayPalClient payPal, IStoreSettings settings, I25DbContext db, ILogger<CheckoutService> logger)
         {
             _orders = orders;
             _payPal = payPal;
@@ -33,7 +29,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Checkout
             _logger = logger;
         }
 
-        public async Task<CheckoutStarted> StartAsync(CustomerProfile customer, StoreCheckoutRequest request, CancellationToken cancellationToken)
+        public async Task<CheckoutStarted> StartAsync(CustomerProfile customer, CheckoutRequest request, CancellationToken cancellationToken)
         {
             if (!_payPal.IsConfigured)
                 throw new ConflictException("PayPal checkout is not available yet.").WithKey("checkout.paypal_unavailable");
@@ -73,7 +69,7 @@ namespace A1Commerce.BusinessLayer.Implementation.Checkout
             return new CheckoutStarted(order.id, order.Number, payPalOrderId, order.GrossTotal, settings.CurrencyCode);
         }
 
-        public async Task<CheckoutResult> PlaceCashOnDeliveryAsync(CustomerProfile customer, StoreCheckoutRequest request)
+        public async Task<CheckoutResult> PlaceCashOnDeliveryAsync(CustomerProfile customer, CheckoutRequest request)
         {
             var settings = await _settings.GetAsync();
 

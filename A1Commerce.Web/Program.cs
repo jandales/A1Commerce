@@ -75,7 +75,7 @@ try
 
     builder.Services.Configure<PayPalOptions>(builder.Configuration.GetSection(PayPalOptions.SectionName));
     builder.Services.AddHttpClient<IPayPalClient, PayPalClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
-    builder.Services.AddScoped<StoreCheckoutService>();
+    builder.Services.AddScoped<CheckoutService>();
     builder.Services.AddScoped<A1Commerce.BusinessLayer.Implementation.Store.StoreCustomerOrderService>();
     builder.Services.AddRecurringJob<PayPalUnpaidOrderJob>();
 

@@ -21,9 +21,9 @@ namespace A1Commerce.Web.Controllers.Store
     [Route("api/store/checkout")]
     [Route("api/v{version:apiVersion}/store/checkout")]
     [AllowAnonymous]
-    public class StoreCheckoutController : ControllerBase
+    public class CheckoutController : ControllerBase
     {
-        private readonly StoreCheckoutService _checkout;
+        private readonly CheckoutService _checkout;
         private readonly ICustomerBusinessLayer _customers;
         private readonly IPayPalClient _payPal;
         private readonly IStoreSettings _settings;
@@ -31,8 +31,8 @@ namespace A1Commerce.Web.Controllers.Store
         private readonly CustomerOptions _customerOptions;
         private readonly ITranslator _translator;
 
-        public StoreCheckoutController(
-            StoreCheckoutService checkout,
+        public CheckoutController(
+            CheckoutService checkout,
             ICustomerBusinessLayer customers,
             IPayPalClient payPal,
             IStoreSettings settings,
@@ -73,7 +73,7 @@ namespace A1Commerce.Web.Controllers.Store
 
         [EnableRateLimiting("auth")]
         [HttpPost("paypal")]
-        public async Task<IActionResult> StartPayPal([FromBody] StoreCheckoutRequest request, CancellationToken cancellationToken)
+        public async Task<IActionResult> StartPayPal([FromBody] CheckoutRequest request, CancellationToken cancellationToken)
         {
             var customer = await CurrentCustomerAsync();
             await Validate(request);
@@ -84,7 +84,7 @@ namespace A1Commerce.Web.Controllers.Store
 
         [EnableRateLimiting("auth")]
         [HttpPost("cod")]
-        public async Task<IActionResult> PlaceCashOnDelivery([FromBody] StoreCheckoutRequest request)
+        public async Task<IActionResult> PlaceCashOnDelivery([FromBody] CheckoutRequest request)
         {
             var customer = await CurrentCustomerAsync();
             await Validate(request);

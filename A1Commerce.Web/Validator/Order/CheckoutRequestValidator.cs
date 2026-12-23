@@ -3,9 +3,9 @@ using FluentValidation;
 
 namespace A1Commerce.Web.Validator
 {
-    public class StoreCheckoutRequestValidator : AbstractValidator<StoreCheckoutRequest>
+    public class CheckoutRequestValidator : AbstractValidator<CheckoutRequest>
     {
-        public StoreCheckoutRequestValidator()
+        public CheckoutRequestValidator()
         {
             RuleFor(x => x.Address).NotNull().SetValidator(new OrderAddressDtoValidator());
             RuleFor(x => x.ShippingMethodId).GreaterThan(0).WithMessage("Choose a delivery option.");
