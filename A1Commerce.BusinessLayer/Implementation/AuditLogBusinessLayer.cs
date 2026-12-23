@@ -1,5 +1,6 @@
 ﻿using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
+using A1Commerce.Core.Auth;
 using A1Commerce.Infrastructure;
 using A1Commerce.Core.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ namespace A1Commerce.BusinessLayer.Implementation
 {
     public class AuditLogBusinessLayerLayer : BaseBusinessLayer<AuditLog>, IAuditLogBusinessLayer
     {
-        public AuditLogBusinessLayerLayer(IRepository context) : base(context)
+        public AuditLogBusinessLayerLayer(IRepository context, ICurrentUser currentUser) : base(context, currentUser)
         {
         }
 

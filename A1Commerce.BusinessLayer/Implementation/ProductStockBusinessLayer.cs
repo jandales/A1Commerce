@@ -1,5 +1,6 @@
 using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
+using A1Commerce.Core.Auth;
 using A1Commerce.Core.Entities;
 using A1Commerce.Core.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ namespace A1Commerce.BusinessLayer.Implementation
     /// <summary>Reads stock balances. Balances are written only by stock operations such as posting a receipt.</summary>
     public class ProductStockBusinessLayer : BaseBusinessLayer<ProductStock>, IProductStockBusinessLayer
     {
-        public ProductStockBusinessLayer(IRepository db) : base(db)
+        public ProductStockBusinessLayer(IRepository db, ICurrentUser currentUser) : base(db, currentUser)
         {
         }
 

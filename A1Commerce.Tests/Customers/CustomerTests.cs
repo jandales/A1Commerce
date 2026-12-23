@@ -39,7 +39,7 @@ namespace A1Commerce.Tests.Customers
 
             await using (var context = _db.CreateContext())
             {
-                var layer = new CustomerBusinessLayer(new BaseRepository(context));
+                var layer = new CustomerBusinessLayer(new BaseRepository(context), new TestCurrentUser(_db.UserId));
                 await layer.UpdateMeAsync(customer.id, new UpdateCustomerRequest
                 {
                     Name = " After ", Phone = " 555 ",
@@ -49,7 +49,7 @@ namespace A1Commerce.Tests.Customers
 
             await using (var context = _db.CreateContext())
             {
-                var layer = new CustomerBusinessLayer(new BaseRepository(context));
+                var layer = new CustomerBusinessLayer(new BaseRepository(context), new TestCurrentUser(_db.UserId));
                 var profile = await layer.GetMeAsync(customer.id);
 
                 Assert.Equal("After", profile.Name);
@@ -72,7 +72,7 @@ namespace A1Commerce.Tests.Customers
             var two = await NewCustomerAsync();
 
             await using var context = _db.CreateContext();
-            var layer = new CustomerBusinessLayer(new BaseRepository(context));
+            var layer = new CustomerBusinessLayer(new BaseRepository(context), new TestCurrentUser(_db.UserId));
             await layer.UpdateMeAsync(one.id, new UpdateCustomerRequest { Name = "One", Addresses = { Address("One street") } });
 
             var other = await layer.GetMeAsync(two.id);
@@ -86,7 +86,7 @@ namespace A1Commerce.Tests.Customers
             var customer = await NewCustomerAsync();
 
             await using var context = _db.CreateContext();
-            var layer = new CustomerBusinessLayer(new BaseRepository(context));
+            var layer = new CustomerBusinessLayer(new BaseRepository(context), new TestCurrentUser(_db.UserId));
             Assert.False((await layer.GetMeAsync(customer.id)).EmailVerified);
 
             context.CustomerEmailVerificationTokens.Add(new CustomerEmailVerificationToken
@@ -104,7 +104,7 @@ namespace A1Commerce.Tests.Customers
             var customer = await NewCustomerAsync();
             await using var context = _db.CreateContext();
             await context.Customers.Where(c => c.id == customer.id).ExecuteUpdateAsync(s => s.SetProperty(c => c.IsActive, false));
-            var layer = new CustomerBusinessLayer(new BaseRepository(context));
+            var layer = new CustomerBusinessLayer(new BaseRepository(context), new TestCurrentUser(_db.UserId));
 
             await Assert.ThrowsAsync<UnauthorizedException>(() => layer.GetMeAsync(int.MaxValue));
             await Assert.ThrowsAsync<UnauthorizedException>(() => layer.GetMeAsync(customer.id));
@@ -140,7 +140,7 @@ namespace A1Commerce.Tests.Customers
         {
             var customer = await NewCustomerAsync();
             await using var context = _db.CreateContext();
-            var layer = new CustomerBusinessLayer(new BaseRepository(context));
+            var layer = new CustomerBusinessLayer(new BaseRepository(context), new TestCurrentUser(_db.UserId));
 
             await layer.UpdateSync(new Customer { id = customer.id, intConcurrencyId = customer.intConcurrencyId, Name = "Renamed", Email = "New@Test.local", IsActive = true });
 

@@ -1,5 +1,6 @@
 using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
+using A1Commerce.Core.Auth;
 using A1Commerce.Core.DTO;
 using A1Commerce.Core.Entities;
 using A1Commerce.Core.Exceptions;
@@ -9,7 +10,7 @@ namespace A1Commerce.BusinessLayer.Implementation
 {
     public class CouponBusinessLayer : BaseBusinessLayer<Coupon>, ICouponBusinessLayer
     {
-        public CouponBusinessLayer(IRepository db) : base(db)
+        public CouponBusinessLayer(IRepository db, ICurrentUser currentUser) : base(db, currentUser)
         {
         }
 

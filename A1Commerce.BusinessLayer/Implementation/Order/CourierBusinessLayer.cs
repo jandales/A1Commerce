@@ -1,5 +1,6 @@
 using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
+using A1Commerce.Core.Auth;
 using A1Commerce.Core.Entities;
 using A1Commerce.Core.Exceptions;
 using Microsoft.EntityFrameworkCore;
@@ -8,7 +9,7 @@ namespace A1Commerce.BusinessLayer.Implementation
 {
     public class CourierBusinessLayer : BaseBusinessLayer<Courier>, ICourierBusinessLayer
     {
-        public CourierBusinessLayer(IRepository db) : base(db)
+        public CourierBusinessLayer(IRepository db, ICurrentUser currentUser) : base(db, currentUser)
         {
         }
 

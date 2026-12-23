@@ -4,6 +4,7 @@ using Microsoft.Data.SqlClient;
 using A1Commerce.BusinessLayer.Implementation.Interface;
 using A1Commerce.BusinessLayer.Extensions;
 using A1Commerce.BusinessLayer.Parameters;
+using A1Commerce.Core.Auth;
 using A1Commerce.Core.Exceptions;
 using A1Commerce.Core.DTO;
 
@@ -13,11 +14,13 @@ namespace A1Commerce.BusinessLayer.Implementation.Base
     {
         protected readonly I25DbContext _context;
         protected readonly DbSet<T> _dbSet;
+        protected readonly ICurrentUser _currentUser;
 
-        public BaseBusinessLayer(IRepository db)
+        public BaseBusinessLayer(IRepository db, ICurrentUser currentUser)
         {
             _context = db.Context;
             _dbSet = db.GetQuery<T>();
+            _currentUser = currentUser;
         }
 
         public virtual async Task AddAsync(T entity)

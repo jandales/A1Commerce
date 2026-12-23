@@ -185,7 +185,7 @@ namespace A1Commerce.Tests.Receiving
             await _db.PostAsync(draft.id);
 
             await using var context = _db.CreateContext();
-            var products = new ProductBusinessLayer(new BaseRepository(context));
+            var products = new ProductBusinessLayer(new BaseRepository(context), new TestCurrentUser(_db.UserId));
             var product = (await products.GetByIdAsync(shirt.ProductId))!;
             product.Attributes[0].Values.RemoveAll(v => v.id == shirt.Red);
 

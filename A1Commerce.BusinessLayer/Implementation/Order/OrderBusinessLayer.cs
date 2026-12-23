@@ -18,13 +18,11 @@ namespace A1Commerce.BusinessLayer.Implementation
         private const int UniqueConstraintViolation = 2627;
         private const int MaxAttempts = 3;
 
-        private readonly ICurrentUser _currentUser;
         private readonly IOrderStockService _stock;
         private readonly IStoreSettings _settings;
 
-        public OrderBusinessLayer(IRepository db, ICurrentUser currentUser, IOrderStockService stock, IStoreSettings settings) : base(db)
+        public OrderBusinessLayer(IRepository db, ICurrentUser currentUser, IOrderStockService stock, IStoreSettings settings) : base(db, currentUser)
         {
-            _currentUser = currentUser;
             _stock = stock;
             _settings = settings;
         }

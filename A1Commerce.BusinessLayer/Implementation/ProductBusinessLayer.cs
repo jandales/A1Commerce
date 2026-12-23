@@ -1,6 +1,7 @@
 using A1Commerce.BusinessLayer.Extensions;
 using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
+using A1Commerce.Core.Auth;
 using A1Commerce.BusinessLayer.Parameters;
 using A1Commerce.Core.DTO;
 using A1Commerce.Core.Entities;
@@ -11,7 +12,7 @@ namespace A1Commerce.BusinessLayer.Implementation
 {
     public class ProductBusinessLayer : BaseBusinessLayer<Product>, IProductBusinessLayer
     {
-        public ProductBusinessLayer(IRepository db) : base(db)
+        public ProductBusinessLayer(IRepository db, ICurrentUser currentUser) : base(db, currentUser)
         {
         }
 

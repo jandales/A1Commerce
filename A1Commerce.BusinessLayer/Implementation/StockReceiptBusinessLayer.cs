@@ -25,11 +25,8 @@ namespace A1Commerce.BusinessLayer.Implementation
         private const int UniqueConstraintViolation = 2627;
         private const int MaxPostAttempts = 3;
 
-        private readonly ICurrentUser _currentUser;
-
-        public StockReceiptBusinessLayer(IRepository db, ICurrentUser currentUser) : base(db)
+        public StockReceiptBusinessLayer(IRepository db, ICurrentUser currentUser) : base(db, currentUser)
         {
-            _currentUser = currentUser;
         }
 
         /// <summary>The receipt with its vendor and lines (with product names).</summary>

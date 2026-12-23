@@ -1,12 +1,13 @@
 using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
+using A1Commerce.Core.Auth;
 using A1Commerce.Core.Entities;
 
 namespace A1Commerce.BusinessLayer.Implementation.Store
 {
     public class CategoryBusinessLayer : BaseBusinessLayer<Category>, ICategoryBusinessLayer
     {
-        public CategoryBusinessLayer(IRepository db) : base(db)
+        public CategoryBusinessLayer(IRepository db, ICurrentUser currentUser) : base(db, currentUser)
         {
         }
     }

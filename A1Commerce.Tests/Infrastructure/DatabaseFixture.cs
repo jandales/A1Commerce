@@ -62,9 +62,9 @@ namespace A1Commerce.Tests.Infrastructure
         public StockReceiptBusinessLayer Receipts(I25DbContext context) =>
             new(new BaseRepository(context), new TestCurrentUser(UserId));
 
-        public VendorBusinessLayer Vendors(I25DbContext context) => new(new BaseRepository(context));
+        public VendorBusinessLayer Vendors(I25DbContext context) => new(new BaseRepository(context), new TestCurrentUser(UserId));
 
-        public ProductStockBusinessLayer Stocks(I25DbContext context) => new(new BaseRepository(context));
+        public ProductStockBusinessLayer Stocks(I25DbContext context) => new(new BaseRepository(context), new TestCurrentUser(UserId));
 
         /// <summary>A new product with a unique name, so tests don't share stock.</summary>
         public async Task<Product> CreateProductAsync(string? name = null)

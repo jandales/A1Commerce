@@ -1,5 +1,6 @@
 using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
+using A1Commerce.Core.Auth;
 using A1Commerce.BusinessLayer.Parameters;
 using A1Commerce.Core.Entities;
 
@@ -8,7 +9,7 @@ namespace A1Commerce.BusinessLayer.Implementation
     /// <summary>The stock ledger, read-only. Adds the variant name to each movement it lists.</summary>
     public class StockMovementBusinessLayer : BaseBusinessLayer<StockMovement>
     {
-        public StockMovementBusinessLayer(IRepository db) : base(db)
+        public StockMovementBusinessLayer(IRepository db, ICurrentUser currentUser) : base(db, currentUser)
         {
         }
 

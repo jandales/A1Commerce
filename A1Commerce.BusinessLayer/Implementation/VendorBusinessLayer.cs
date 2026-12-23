@@ -1,5 +1,6 @@
 using A1Commerce.BusinessLayer.Implementation.Base;
 using A1Commerce.BusinessLayer.Implementation.Interface;
+using A1Commerce.Core.Auth;
 using A1Commerce.Core.Entities;
 
 namespace A1Commerce.BusinessLayer.Implementation
@@ -10,7 +11,7 @@ namespace A1Commerce.BusinessLayer.Implementation
     /// </summary>
     public class VendorBusinessLayer : BaseBusinessLayer<Vendor>, IVendorBusinessLayer
     {
-        public VendorBusinessLayer(IRepository db) : base(db)
+        public VendorBusinessLayer(IRepository db, ICurrentUser currentUser) : base(db, currentUser)
         {
         }
     }

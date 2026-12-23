@@ -299,7 +299,7 @@ namespace A1Commerce.Tests.Orders
             Assert.Equal(courier.Name, shipped.Courier?.Name);
             Assert.Equal("TRK-123", shipped.TrackingNumber);
 
-            var couriers = new CourierBusinessLayer(new BaseRepository(_db.CreateContext()));
+            var couriers = new CourierBusinessLayer(new BaseRepository(_db.CreateContext()), new TestCurrentUser(_db.UserId));
             var stored = (await couriers.GetByIdAsync(courier.id))!;
             await Assert.ThrowsAsync<ConflictException>(() => couriers.DeleteAsync(stored));
 

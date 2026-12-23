@@ -21,7 +21,7 @@ namespace A1Commerce.Tests.Reviews
         private ReviewBusinessLayer NewReviews(out I25DbContext context)
         {
             context = _db.CreateContext();
-            return new ReviewBusinessLayer(new BaseRepository(context));
+            return new ReviewBusinessLayer(new BaseRepository(context), new TestCurrentUser(_db.UserId));
         }
 
         private async Task<Customer> CustomerAsync(string name = "Ana")

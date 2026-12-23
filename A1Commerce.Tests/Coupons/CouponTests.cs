@@ -195,7 +195,7 @@ namespace A1Commerce.Tests.Coupons
             var orders = NewOrders(out var context);
             await orders.CreateManualAsync(Request(method.id, coupon.Code, (product.id, 1)));
 
-            var layer = new CouponBusinessLayer(new BaseRepository(_db.CreateContext()));
+            var layer = new CouponBusinessLayer(new BaseRepository(_db.CreateContext()), new TestCurrentUser(_db.UserId));
             await Assert.ThrowsAsync<ConflictException>(() => layer.DeleteAsync(new Coupon { id = coupon.id }));
             await context.DisposeAsync();
         }
